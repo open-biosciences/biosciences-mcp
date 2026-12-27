@@ -20,6 +20,7 @@ Names, parameters and response fields are unchanged. These are the behaviour cha
 | RAD51 | `UPSTREAM_ERROR` that blames the network | Human interactions |
 | RAD51, `include_interspecies=true` | Same error | Also includes `BRCA2(IV)`, labelled taxon 3702 |
 | Default request | Cross-species rows labelled human | No cross-species rows |
+| EGFR | `cross_references.entrez` is 1634, which is DCN | 1956 |
 | Unreadable upstream row | `UPSTREAM_ERROR` that blames the network | `UPSTREAM_ERROR` that names the record |
 
 ## Error for an unreadable record
@@ -29,8 +30,8 @@ Names, parameters and response fields are unchanged. These are the behaviour cha
   "success": false,
   "error": {
     "code": "UPSTREAM_ERROR",
-    "message": "BioGRID interaction 245967 could not be read: symbol_b is missing",
-    "recovery_hint": "This is a problem with the source data, so retrying will not help. Report the record, or query the partner gene instead.",
+    "message": "BioGRID interaction 245967 could not be read: missing or invalid symbol_b",
+    "recovery_hint": "This is a problem with the source data, so retrying will not help. Report the record to BioGRID.",
     "invalid_input": "TP53"
   }
 }

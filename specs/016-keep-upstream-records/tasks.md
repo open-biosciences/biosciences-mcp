@@ -25,7 +25,7 @@ None. The two clients are independent.
 
 ## Phase 3: User Stories 1 and 3, BioGRID (Priority: P1), PR A
 
-**Goal**: every interaction is returned, with the right species, and other species only when asked for (#32, #40).
+**Goal**: every interaction is returned, with the right species, and other species only when asked for (#32, #40, #42).
 
 **Independent Test**: quickstart rows 1 to 4.
 
@@ -36,6 +36,7 @@ None. The two clients are independent.
 - [ ] T006 [US3] In the same file: `interSpeciesExcluded` is `true` by default and `false` when other species are requested
 - [ ] T007 [US4] In the same file: a row with a blank name, or no type, system or organism, returns an `UPSTREAM_ERROR` that names the record and does not mention the network
 - [ ] T008 [US1] In the same file: a badly formed caller symbol is still rejected
+- [ ] T024 [US1] In the same file: the Entrez cross-reference belongs to the queried gene, on either side of a row, and is omitted if no row matches (#42)
 - [ ] T009 [US3] In the same file: the species labels reach an MCP caller
 
 ### Implementation
@@ -43,6 +44,7 @@ None. The two clients are independent.
 - [ ] T010 [US1] Replace the pattern check on returned names with a not-blank check in `src/biosciences_mcp/models/biogrid.py`
 - [ ] T011 [US3] Read `ORGANISM_A` and `ORGANISM_B`, and send `interSpeciesExcluded`, in `src/biosciences_mcp/clients/biogrid.py`
 - [ ] T012 [US4] Remove the invented type and organism, and add the unreadable-record error, in `src/biosciences_mcp/clients/biogrid.py`
+- [ ] T025 [US1] Take the Entrez cross-reference from the matching side of a row in `src/biosciences_mcp/clients/biogrid.py` (#42)
 - [ ] T013 [US3] Correct the organism fields and the name rule in `specs/007-biogrid-mcp-server/data-model.md`
 
 **Checkpoint**: PR A is ready when T019 to T023 pass for BioGRID.

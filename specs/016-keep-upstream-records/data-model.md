@@ -11,6 +11,8 @@ No field is added, removed or renamed. Only the checks on values change.
 | `experimental_system_type` | `EXPERIMENTAL_SYSTEM_TYPE` | `physical` or `genetic`; missing becomes `physical` | Same values; missing is an error |
 | `organism_a_id`, `organism_b_id` | `ORGANISM_A`, `ORGANISM_B` | Reads the wrong field; always the caller's organism | Positive integer from upstream; missing is an error |
 
+`cross_references.entrez` is the ID of the queried gene, taken from the side of a row that matches its symbol and species. Today it is the first gene of the first row.
+
 `query_gene` and the caller's `gene_symbol` keep the gene symbol pattern.
 
 ## Association (Open Targets)

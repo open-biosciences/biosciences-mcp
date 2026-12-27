@@ -60,6 +60,7 @@ Two tools reject or misreport real data. The fix stops checking the format of va
    - read `ORGANISM_A` and `ORGANISM_B`, with no fallback to the caller's organism;
    - send `interSpeciesExcluded` instead of `includeInterspecies`;
    - drop the invented default for interaction type;
+   - take the Entrez cross-reference from the side of a row that matches the query (#42);
    - turn a record that cannot be read into the error in [contracts/tools.md](contracts/tools.md).
 
 ### Open Targets (#33, #39)
@@ -93,7 +94,7 @@ New unit tests use recorded responses that include `BRCA2(IV)`, a mouse row and 
 
 | Step | Contents | Why separate |
 |---|---|---|
-| PR A | BioGRID: #32 and #40 together | #32 alone would label a plant protein as human |
+| PR A | BioGRID: #32, #40 and #42 together | #32 alone would label a plant protein as human, and give RAD51 the ID of BRCA2 |
 | PR B | Open Targets: #33 and #39 | Different client, can be reverted on its own |
 
 Each PR updates `CLAUDE.md`, `tests/README.md` and the older spec it replaces a rule in, and ends with `/speckit-converge` for this feature.

@@ -16,6 +16,7 @@
 | [#33](https://github.com/open-biosciences/biosciences-mcp/issues/33) (AGE-747) | APP associations are returned; same rule for odd rows; errors use the standard envelope | FR-002, FR-004, FR-005 |
 | [#39](https://github.com/open-biosciences/biosciences-mcp/issues/39) | The disease filter covers all associations, not one page | FR-006, FR-007 |
 | [#40](https://github.com/open-biosciences/biosciences-mcp/issues/40) | Interactions carry the right organism; other species are left out unless requested | FR-010, FR-011 |
+| [#42](https://github.com/open-biosciences/biosciences-mcp/issues/42) | The gene cross-reference belongs to the gene that was asked about | FR-012, added during implementation |
 | Spec 004 converge T055, T062, T067 | Filter at the source; no parsing exception reaches the caller; settle the disease ID pattern | T055 and T067 in full; T062 for associations only |
 | AGE-717 | One owner for identifier patterns | Not in scope; this removes one of the two copies of the disease pattern |
 
@@ -103,6 +104,7 @@ If a source ever returns a record that cannot be represented, the agent learns t
 - **FR-009**: Tool names, parameters and response fields MUST stay as they are.
 - **FR-010**: Each interaction MUST carry the organisms the source reports. A missing organism MUST NOT be replaced by the one the caller asked about.
 - **FR-011**: Interactions between species MUST be left out by default and returned when the caller asks for them, as the tool already documents.
+- **FR-012**: The cross-reference on an interaction result MUST identify the gene that was asked about, or be omitted.
 
 ### Key Entities
 
