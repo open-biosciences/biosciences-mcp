@@ -198,6 +198,12 @@ class ClinicalTrialsClient(LifeSciencesClient):
                 ),
             )
 
+    @staticmethod
+    def _first_phase(design_module: dict[str, Any]) -> str | None:
+        """Return the first listed phase (spec 013 data-model.md), or None if unlisted."""
+        phases = design_module.get("phases") or []
+        return phases[0] if phases else None
+
     async def search_trials(
         self,
         query: str,
@@ -271,6 +277,8 @@ class ClinicalTrialsClient(LifeSciencesClient):
                 protocol = study.get("protocolSection", {})
                 ident = protocol.get("identificationModule", {})
                 status_module = protocol.get("statusModule", {})
+                description_module = protocol.get("descriptionModule", {})
+                design_module = protocol.get("designModule", {})
                 conditions_module = protocol.get("conditionsModule", {})
                 arms_module = protocol.get("armsInterventionsModule", {})
 
@@ -288,8 +296,8 @@ class ClinicalTrialsClient(LifeSciencesClient):
                 candidate = TrialSearchCandidate(
                     id=nct_curie,
                     title=ident.get("officialTitle") or ident.get("briefTitle", ""),
-                    brief_summary=ident.get("briefSummary", ""),
-                    phase=status_module.get("phase"),
+                    brief_summary=description_module.get("briefSummary", ""),
+                    phase=self._first_phase(design_module),
                     status=status_module.get("overallStatus", "UNKNOWN"),
                     conditions=conditions_module.get("conditions", []),
                     interventions=[i.get("name", "") for i in arms_module.get("interventions", [])],
@@ -365,6 +373,7 @@ class ClinicalTrialsClient(LifeSciencesClient):
             # Extract modules
             ident_module = protocol_section.get("identificationModule", {})
             status_module = protocol_section.get("statusModule", {})
+            description_module = protocol_section.get("descriptionModule", {})
             design_module = protocol_section.get("designModule", {})
             eligibility_module = protocol_section.get("eligibilityModule", {})
             outcomes_module = protocol_section.get("outcomesModule", {})
@@ -399,8 +408,8 @@ class ClinicalTrialsClient(LifeSciencesClient):
                     minimum_age=eligibility_module.get("minimumAge"),
                     maximum_age=eligibility_module.get("maximumAge"),
                     sex=eligibility_module.get("sex"),
-                    accepts_healthy_volunteers=eligibility_module.get("healthyVolunteers", "No")
-                    == "Yes",
+                    # API v2 sends a JSON boolean and omits the key when unreported
+                    accepts_healthy_volunteers=eligibility_module.get("healthyVolunteers") is True,
                 )
 
             # Parse outcomes
@@ -483,19 +492,19 @@ class ClinicalTrialsClient(LifeSciencesClient):
             trial = Trial(
                 id=nct_id,
                 title=ident_module.get("officialTitle") or ident_module.get("briefTitle", ""),
-                brief_summary=ident_module.get("briefSummary", ""),
-                detailed_description=ident_module.get("detailedDescription"),
+                brief_summary=description_module.get("briefSummary", ""),
+                detailed_description=description_module.get("detailedDescription"),
                 protocol=protocol,
                 eligibility_criteria=eligibility,
                 primary_outcomes=primary_outcomes,
                 secondary_outcomes=secondary_outcomes,
                 sponsors=sponsors,
-                phase=status_module.get("phase"),
+                phase=self._first_phase(design_module),
                 status=status_module.get("overallStatus", "UNKNOWN"),
-                enrollment=status_module.get("enrollmentInfo", {}).get("count"),
+                enrollment=design_module.get("enrollmentInfo", {}).get("count"),
                 start_date=status_module.get("startDateStruct", {}).get("date"),
                 completion_date=status_module.get("primaryCompletionDateStruct", {}).get("date"),
-                last_update_date=status_module.get("lastUpdateSubmitDate"),
+                last_update_date=status_module.get("lastUpdatePostDateStruct", {}).get("date"),
                 conditions=conditions_module.get("conditions", []),
                 interventions=[i.get("name", "") for i in arms_module.get("interventions", [])],
                 cross_references=cross_refs,
