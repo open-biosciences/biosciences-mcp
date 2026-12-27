@@ -43,6 +43,8 @@ async def search_genes(
     Args:
         query: Gene symbol to search (e.g., "TP53", "brca1")
         organism: NCBI Taxonomy ID (default: 9606 for Homo sapiens)
+            The count includes interactions with other species, which
+            get_interactions leaves out by default.
         slim: Token budgeting (Constitution Principle IV). No behavior change
             since search candidates are already minimal (~30 tokens).
 
@@ -82,6 +84,7 @@ async def get_interactions(
         organism: NCBI Taxonomy ID (default: 9606 for Homo sapiens)
         max_results: Max interactions to return (default/max: 10000)
         include_interspecies: Include interspecies interactions (default: False)
+            Set to True for viral genes: most of their interactions are with host proteins.
         slim: Token budgeting (Constitution Principle IV). When True, returns
             minimal fields (~15 tokens/interaction): symbol_b and
             experimental_system_type only, plus counts. Default: False.

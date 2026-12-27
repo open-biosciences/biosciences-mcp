@@ -358,7 +358,7 @@ class BioGridClient(LifeSciencesClient):
                     )
                 )
             response.raise_for_status()
-            data = response.json()
+            data = response.json() or {}  # BioGRID sends [] when there are no rows
 
             # Parse interactions
             interactions = []
@@ -372,11 +372,17 @@ class BioGridClient(LifeSciencesClient):
 
             # Check if no interactions found
             if not interactions:
+                hint = "Verify gene symbol is correct and has known interactions in BioGRID"
+                if not include_interspecies:
+                    hint = (
+                        "Interactions with other species were left out. Retry with "
+                        "include_interspecies=true to include them, or verify the gene symbol."
+                    )
                 return ErrorEnvelope(
                     error=ErrorDetail(
                         code=ErrorCode.ENTITY_NOT_FOUND,
                         message=f"No interactions found for gene: {symbol}",
-                        recovery_hint="Verify gene symbol is correct and has known interactions in BioGRID",
+                        recovery_hint=hint,
                         invalid_input=gene_symbol,
                     )
                 )

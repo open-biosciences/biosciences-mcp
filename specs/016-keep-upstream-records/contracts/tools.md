@@ -20,6 +20,7 @@ Names, parameters and response fields are unchanged. These are the behaviour cha
 | RAD51 | `UPSTREAM_ERROR` that blames the network | Human interactions |
 | RAD51, `include_interspecies=true` | Same error | Also includes `BRCA2(IV)`, labelled taxon 3702 |
 | Default request | Cross-species rows labelled human | No cross-species rows |
+| Default request for a gene with only cross-species rows, such as HPV18 `E6` | Rows labelled with the caller's organism | `ENTITY_NOT_FOUND`, with a hint that names `include_interspecies=true` |
 | EGFR | `cross_references.entrez` is 1634, which is DCN | 1956 |
 | Unreadable upstream row | `UPSTREAM_ERROR` that blames the network | `UPSTREAM_ERROR` that names the record |
 

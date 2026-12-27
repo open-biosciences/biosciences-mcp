@@ -29,14 +29,12 @@ def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = 
         if seen is not None:
             seen.append(request)
         exclude = request.url.params.get("interSpeciesExcluded") == "true"
-        return httpx.Response(
-            200,
-            json={
-                i: r
-                for i, r in rows.items()
-                if not (exclude and r.get("ORGANISM_A") != r.get("ORGANISM_B"))
-            },
-        )
+        kept = {
+            i: r
+            for i, r in rows.items()
+            if not (exclude and r.get("ORGANISM_A") != r.get("ORGANISM_B"))
+        }
+        return httpx.Response(200, json=kept or [])  # BioGRID sends [] when nothing is left
 
     client = BioGridClient(api_key="test")
     client._client = httpx.AsyncClient(transport=httpx.MockTransport(api))
@@ -59,6 +57,29 @@ async def test_default_request_leaves_out_other_species() -> None:
     result = await _interactions(_recorded("RAD51"), "RAD51")
     assert {(i.organism_a_id, i.organism_b_id) for i in result.interactions} == {(9606, 9606)}
     assert result.total_count == 3
+
+
+@pytest.mark.parametrize("include,excluded", [(False, "true"), (True, "false")])
+async def test_species_choice_is_sent_to_the_source(include: bool, excluded: str) -> None:
+    seen: list[httpx.Request] = []
+    await _client(_recorded("RAD51"), seen).get_interactions("RAD51", include_interspecies=include)
+    assert seen[0].url.params["interSpeciesExcluded"] == excluded
+
+
+async def test_gene_with_only_other_species_rows_says_how_to_get_them() -> None:
+    """HPV18 E6 has 340 interactions, all with human proteins."""
+    rows = {"245967": _recorded("TP53")["245967"]}
+    result = await _client(rows).get_interactions("BANP", organism=10090)
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+    assert "include_interspecies=true" in result.error.recovery_hint
+
+
+async def test_no_rows_at_all_is_not_found() -> None:
+    result = await _client({}).get_interactions("ZZZZZ99", include_interspecies=True)
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+    assert "include_interspecies" not in result.error.recovery_hint
 
 
 async def test_organisms_come_from_the_source() -> None:
