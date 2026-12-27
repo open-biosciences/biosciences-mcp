@@ -38,6 +38,10 @@ These come first, because Story 1 needs to know the queried gene.
 - [x] T016 Refuse a name that no row lists, in both tools, and point to Entrez search
 - [x] T017 Show `official_symbol` in slim mode for an alias, and use `UNRESOLVED_ENTITY` for a shared alias
 - [x] T018 Correct the partner example in the spec 007 quickstart
+- [x] T019 Accept an alias only if one gene lists it and is in every row, then query its official symbol
+- [x] T020 Use a fixed table for the two species that BioGRID reports under a strain
+- [x] T021 Give a way forward for a symbol that search returns but callers cannot send
+- [x] T022 Check random real aliases against BioGRID's own rows
 
 ## Dependencies
 

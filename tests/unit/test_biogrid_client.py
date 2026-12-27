@@ -22,7 +22,8 @@ def _recorded(gene: str) -> dict[str, dict[str, Any]]:
     return json.loads((FIXTURES / f"interactions_{gene}.json").read_text())
 
 
-STRAINS = {4932: 559292}  # BioGRID reports yeast under its strain
+# BioGRID reports yeast under its strain. The last one is a strain the client does not know.
+STRAINS = {4932: 559292, 4896: 284812, 111: 112}
 
 
 def _names(row: dict[str, Any], side: str) -> tuple[set[str], set[str]]:
@@ -31,8 +32,16 @@ def _names(row: dict[str, Any], side: str) -> tuple[set[str], set[str]]:
     return {(row[f"OFFICIAL_SYMBOL_{side}"] or "").upper()}, {n.upper() for n in other if n}
 
 
-def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = None):
-    """A client whose API selects from ``rows`` by name and species, as BioGRID does."""
+def _client(
+    rows: dict[str, dict[str, Any]],
+    seen: list[httpx.Request] | None = None,
+    unlisted: str | None = None,
+) -> BioGridClient:
+    """A client whose API selects from ``rows`` by name and species, as BioGRID does.
+
+    BioGRID also matches some names that its rows do not list. ``unlisted`` is a name that
+    matches every row in that way.
+    """
 
     def api(request: httpx.Request) -> httpx.Response:
         if seen is not None:
@@ -46,7 +55,10 @@ def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = 
                     return False
             for side in "AB":
                 official, other = _names(row, side)
-                names = official if params.get("searchNames") == "true" else official | other
+                if params.get("searchNames") == "true":
+                    names = official
+                else:
+                    names = official | other | {unlisted}
                 if gene in names and row[f"ORGANISM_{side}"] == STRAINS.get(taxon, taxon):
                     return True
             return False
@@ -58,20 +70,6 @@ def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = 
 
     client = BioGridClient(api_key="test")
     client.RATE_LIMIT = 0
-    client._client = httpx.AsyncClient(transport=httpx.MockTransport(api))
-    return client
-
-
-def _client_that_does_not_say_why(rows: dict[str, dict[str, Any]]) -> BioGridClient:
-    """A client whose API matches ``rows`` by something that the rows do not show."""
-
-    def api(request: httpx.Request) -> httpx.Response:
-        if request.url.params["format"] == "count":
-            return httpx.Response(200, text="0")
-        official_only = request.url.params.get("searchNames") == "true"
-        return httpx.Response(200, json=[] if official_only else rows)
-
-    client = _client(rows)
     client._client = httpx.AsyncClient(transport=httpx.MockTransport(api))
     return client
 
@@ -197,7 +195,7 @@ async def test_name_that_the_rows_do_not_explain_is_refused(slim: bool) -> None:
 
     BioGRID answers mouse MT-ND6 with rows that all contain ND5.
     """
-    client = _client_that_does_not_say_why(_recorded("HER2"))
+    client = _client(_recorded("HER2"), unlisted="UNLISTED")
     result = await client.get_interactions("UNLISTED", slim=slim)
     assert isinstance(result, ErrorEnvelope)
     assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
@@ -206,10 +204,85 @@ async def test_name_that_the_rows_do_not_explain_is_refused(slim: bool) -> None:
 
 
 async def test_search_does_not_guess_a_name_that_the_rows_do_not_explain() -> None:
-    result = await _client_that_does_not_say_why(_recorded("HER2")).search_genes("UNLISTED")
+    result = await _client(_recorded("HER2"), unlisted="UNLISTED").search_genes("UNLISTED")
     assert isinstance(result, ErrorEnvelope)
     assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
     assert "entrez" in (result.error.recovery_hint or "")
+
+
+@pytest.mark.parametrize("slim", [False, True])
+async def test_alias_is_refused_when_its_gene_is_not_in_every_row(slim: bool) -> None:
+    """RAF is listed for ZHX2 only, but most of the rows BioGRID returns are RAF1's."""
+    client = _client(_recorded("HER2") | _recorded("MET"), unlisted="HER2")
+    result = await client.get_interactions("HER2", slim=slim)
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
+    assert "ERBB2" in result.error.message
+    assert "ERBB2" in (result.error.recovery_hint or "")
+
+
+async def test_alias_returns_what_the_official_symbol_returns() -> None:
+    client = _client(_recorded("KIF4"))
+    for include in (False, True):
+        alias = await client.get_interactions("KIF4", include_interspecies=include)
+        official = await client.get_interactions("KIF4A", include_interspecies=include)
+        assert isinstance(alias, InteractionResult) and isinstance(official, InteractionResult)
+        assert alias.interactions == official.interactions
+        assert alias.cross_references == official.cross_references
+
+
+async def test_alias_shared_with_a_gene_that_has_only_other_species_is_refused() -> None:
+    """P38: one of the genes appears only with other species, which are left out by default."""
+    rows = _recorded("MLL2")
+    rows["449063"]["ORGANISM_A"] = 10090
+    result = await _client(rows).get_interactions("MLL2")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
+    assert "KMT2D, KMT2B" in result.error.message
+
+
+async def test_alias_of_a_gene_with_only_other_species_says_how_to_get_them() -> None:
+    rows = {"577117": _recorded("KIF4")["577117"]}
+    result = await _client(rows).get_interactions("KIF4")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+    assert "include_interspecies=true" in (result.error.recovery_hint or "")
+
+
+async def test_yeast_alias_is_not_answered_by_another_species() -> None:
+    """FEN1 is an alias of two yeast genes, and one yeast row has human FEN1."""
+    rows = {
+        i: {k: 559292 if v == 9606 else v for k, v in row.items()}
+        for i, row in _recorded("KIF4").items()
+    }
+    client = _client(rows)
+    search = await client.search_genes("KIF4", organism=4932)
+    assert isinstance(search, PaginationEnvelope)
+    assert [(c.symbol, c.interaction_count) for c in search.items] == [("KIF4A", 3)]
+
+    result = await client.get_interactions("KIF4", organism=4932, include_interspecies=True)
+    assert isinstance(result, InteractionResult)
+    assert result.cross_references.entrez == "24137"
+
+
+async def test_rows_of_an_unexpected_species_are_refused() -> None:
+    """The client must not claim that rows are about a gene that is not in them."""
+    row = _recorded("TP53")["16305"] | {"ORGANISM_A": 112, "ORGANISM_B": 112}
+    result = await _client({"1": row}).get_interactions("TP53", organism=111)
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
+
+
+async def test_symbol_that_only_search_can_return_has_a_way_forward() -> None:
+    """Search returns L(1)G0148 for fly CDC7, but callers cannot send brackets."""
+    result = await _client({}).get_interactions("L(1)G0148", organism=7227)
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.AMBIGUOUS_QUERY
+    assert "alias" in (result.error.recovery_hint or "")
+
+    row = _recorded("KIF4")["257852"] | {"OFFICIAL_SYMBOL_A": "L(1)G0148"}
+    slim = await _slim({"1": row}, "KIF4")
+    assert slim["official_symbol"] == "L(1)G0148"
 
 
 async def test_alias_is_not_answered_by_a_gene_of_that_name_in_another_species() -> None:

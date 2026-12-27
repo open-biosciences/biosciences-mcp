@@ -79,6 +79,7 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 ### Edge Cases
 
 - BioGRID matches a name that its rows do not list, as with `MT-CO1` (COX1): the tool returns an error that says where to find BioGRID's symbol. *(Changed in review: the first version took the gene present in every row, which gave ND5 for mouse `MT-ND6`.)*
+- BioGRID returns rows of a gene that does not list the name, next to rows of one that does. `RAF` is listed for ZHX2, but most of its rows are RAF1's: the tool returns an error that names ZHX2 and says how many rows do not involve it.
 - Another species has a gene officially named like the alias, as with mouse `Kif4` for the alias of human KIF4A: only the requested species counts.
 - The row limit cuts the list: counts cover only the interactions returned, and the tool description says so.
 - Partners with the same name in two species: two entries.
@@ -100,7 +101,7 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 - **FR-010**: The tool description MUST state the slim fields, that slim mode omits publications and throughput, and that the row limit counts interactions, not partners.
 - **FR-011**: Gene search MUST accept the same aliases. It MUST return the official symbol of each gene the alias refers to, with that gene's interaction count, highest first. Today it reports `HER2` as not found.
 - **FR-012**: Slim mode MUST show the gene's official symbol when the query was an alias.
-- **FR-013**: The tool MUST NOT state which gene a name means unless BioGRID's rows list that name for it.
+- **FR-013**: The tool MUST NOT state which gene an alias means unless exactly one gene of the requested species lists that name and that gene is in every row BioGRID returns for it. An alias MUST return the same interactions as the official symbol. *(Tightened in the second review: one row listing the name was enough before, so `RAF` was reported as ZHX2.)*
 
 ### Key Entities
 

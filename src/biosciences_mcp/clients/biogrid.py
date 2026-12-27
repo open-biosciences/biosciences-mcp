@@ -30,6 +30,9 @@ from biosciences_mcp.models.envelopes import (
     PaginationEnvelope,
 )
 
+# Species that BioGRID accepts but reports under the ID of the strain it curates.
+SPECIES_STRAINS = {4932: 559292, 4896: 284812}
+
 # BioGRID uses NCBI Gene symbols, which can differ from HGNC's: MT-CO1 is COX1.
 NCBI_SYMBOL_HINT = (
     "BioGRID uses NCBI Gene symbols, so MT-CO1 is COX1. Find this gene's symbol with "
@@ -45,6 +48,12 @@ def _safe_int(value: str | int | None) -> int | None:
         return int(value)
     except (ValueError, TypeError):
         return None
+
+
+def _gene_on(row: dict[str, Any], side: str) -> Gene:
+    """Return the gene on one side of a BioGRID row. An unknown species is 0."""
+    symbol = (row.get(f"OFFICIAL_SYMBOL_{side}") or "").upper()
+    return Gene(symbol, _safe_int(row.get(f"ORGANISM_{side}")) or 0)
 
 
 class BioGridClient(LifeSciencesClient):
@@ -186,45 +195,21 @@ class BioGridClient(LifeSciencesClient):
         return response
 
     @staticmethod
-    def _find_genes(
-        symbol: str, organism: int, rows: list[dict[str, Any]]
-    ) -> list[tuple[Gene, int]]:
-        """Find the genes a name refers to, with their number of rows, largest first.
+    def _genes_listing(name: str, taxon: int, rows: list[dict[str, Any]]) -> list[tuple[Gene, int]]:
+        """Return the genes of a species that list a name as a synonym or systematic name.
 
-        An official symbol wins over a synonym. Nothing is found if no row lists the name:
-        a gene that is in every row is not proof, as it can be a partner of the real one.
+        Each comes with the number of rows it is in, largest first.
         """
-        official: Counter[Gene] = Counter()
-        synonym: Counter[Gene] = Counter()
-        taxa: set[int] = set()
+        counts: Counter[Gene] = Counter()
         for row in rows:
-            listed: dict[Gene, bool] = {}
+            genes = set()
             for side in "AB":
-                taxon = _safe_int(row.get(f"ORGANISM_{side}"))
-                if taxon is None:
-                    continue
-                taxa.add(taxon)
-                other = [*(row.get(f"SYNONYMS_{side}") or "").split("|")]
-                other.append(row.get(f"SYSTEMATIC_NAME_{side}") or "")
-                gene = Gene((row.get(f"OFFICIAL_SYMBOL_{side}") or "").upper(), taxon)
-                listed[gene] = symbol in {name.upper() for name in other}
-            official.update(g for g in listed if g.symbol == symbol)
-            synonym.update(g for g, is_listed in listed.items() if is_listed)
-
-        # Another species can have a gene of this name, so look in the requested one first.
-        # It can be absent: BioGRID reports yeast (4932) under its strain (559292).
-        if organism in taxa:
-            for matches in (official, synonym):
-                for gene in [g for g in matches if g.organism_id != organism]:
-                    del matches[gene]
-        found = official or synonym
-        if not found:
-            return []
-        home = found.most_common(1)[0][0].organism_id
-        return sorted(
-            ((g, n) for g, n in found.items() if g.organism_id == home),
-            key=lambda item: (-item[1], item[0].symbol),
-        )
+                names = (row.get(f"SYNONYMS_{side}") or "").upper().split("|")
+                names.append((row.get(f"SYSTEMATIC_NAME_{side}") or "").upper())
+                if name in names and _safe_int(row.get(f"ORGANISM_{side}")) == taxon:
+                    genes.add(_gene_on(row, side))
+            counts.update(genes)
+        return sorted(counts.items(), key=lambda item: (-item[1], item[0].symbol))
 
     async def search_genes(
         self, query: str, organism: int = 9606, *, slim: bool = False
@@ -284,7 +269,8 @@ class BioGridClient(LifeSciencesClient):
                     symbol, organism, official_only=False, exclude_other_species=False
                 )
                 rows = list((response.json() or {}).values())
-                found = [(g.symbol, n) for g, n in self._find_genes(symbol, organism, rows)]
+                taxon = SPECIES_STRAINS.get(organism, organism)
+                found = [(g.symbol, n) for g, n in self._genes_listing(symbol, taxon, rows)]
                 if rows:
                     hint = NCBI_SYMBOL_HINT
 
@@ -356,37 +342,50 @@ class BioGridClient(LifeSciencesClient):
             }
         )
 
-    async def _rows_for(
-        self, symbol: str, organism: int, include_interspecies: bool
-    ) -> list[tuple[str, dict[str, Any]]]:
-        """Fetch the rows of the gene with this official symbol, or else of this alias."""
-        exclude = not include_interspecies
-        response = await self._query(
-            symbol, organism, official_only=True, exclude_other_species=exclude
-        )
-        rows = response.json() or {}  # BioGRID sends [] when there are no rows
-        if not rows and exclude:
-            response = await self._query(
-                symbol, organism, official_only=True, exclude_other_species=False, count=True
-            )
-            if int(response.text.strip()):
-                return []  # The gene exists, so another gene's alias must not answer for it
+    async def _resolve_alias(
+        self, name: str, taxon: int, invalid_input: str
+    ) -> Gene | ErrorEnvelope | None:
+        """Find the one gene that a name means, when it is not a symbol with rows.
+
+        BioGRID also matches names that its rows do not list, so a gene that lists the name
+        in some rows is not proof: RAF is listed for ZHX2, but most of its rows are RAF1's.
+        The gene must list the name and be in every row.
+
+        Returns:
+            The gene, an ErrorEnvelope if it is not certain, or None if BioGRID has no rows.
+        """
+        response = await self._query(name, taxon, official_only=False, exclude_other_species=False)
+        rows = list((response.json() or {}).values())
         if not rows:
-            response = await self._query(
-                symbol, organism, official_only=False, exclude_other_species=exclude
-            )
-            rows = response.json() or {}
-        return list(rows.items())
+            return None
+        # A gene officially has the name, but only has rows with other species
+        named = Gene(name, taxon)
+        if any(named in (_gene_on(row, "A"), _gene_on(row, "B")) for row in rows):
+            return named
+
+        listed = self._genes_listing(name, taxon, rows)
+        if len(listed) == 1 and listed[0][1] == len(rows):
+            return listed[0][0]
+        return self._unresolved(name, listed, len(rows), invalid_input)
 
     @staticmethod
-    def _not_one_gene(symbol: str, genes: list[str], invalid_input: str) -> ErrorEnvelope:
-        """Explain that a name does not identify a single gene."""
-        if genes:
-            names = ", ".join(genes)
-            message = f"{symbol} is a synonym of several genes: {names}"
-            hint = f"Compare them with search_genes, then call again with one: {names}."
+    def _unresolved(
+        name: str, listed: list[tuple[Gene, int]], total: int, invalid_input: str
+    ) -> ErrorEnvelope:
+        """Explain why a name does not identify one gene, and what to do instead."""
+        symbols = ", ".join(gene.symbol for gene, _ in listed)
+        if len(listed) > 1:
+            message = f"{name} is a synonym of several genes: {symbols}"
+            hint = f"Compare them with search_genes, then call again with one: {symbols}."
+        elif listed:
+            others = total - listed[0][1]
+            message = (
+                f"{name} is a synonym of {symbols}, but {others} of the {total} rows that "
+                "BioGRID returns for it do not involve that gene"
+            )
+            hint = f"If you mean {symbols}, call again with that symbol. If not: {NCBI_SYMBOL_HINT}"
         else:
-            message = f"BioGRID has rows for {symbol}, but they do not show which gene it is"
+            message = f"BioGRID has rows for {name}, but they do not show which gene it is"
             hint = NCBI_SYMBOL_HINT
         return ErrorEnvelope(
             error=ErrorDetail(
@@ -396,6 +395,16 @@ class BioGridClient(LifeSciencesClient):
                 invalid_input=invalid_input,
             )
         )
+
+    async def _rows_of(self, gene: Gene, include_interspecies: bool) -> dict[str, dict[str, Any]]:
+        """Fetch the rows of a gene by its official symbol."""
+        response = await self._query(
+            gene.symbol,
+            gene.organism_id,
+            official_only=True,
+            exclude_other_species=not include_interspecies,
+        )
+        return response.json() or {}  # BioGRID sends [] when there are no rows
 
     async def get_interactions(
         self,
@@ -426,7 +435,10 @@ class BioGridClient(LifeSciencesClient):
                 error=ErrorDetail(
                     code=ErrorCode.AMBIGUOUS_QUERY,
                     message=f"Invalid gene symbol format: {symbol}",
-                    recovery_hint="Use search_genes to validate gene symbol first",
+                    recovery_hint=(
+                        "Use search_genes to validate gene symbol first. If it returned this "
+                        "symbol for an alias, call again with the alias."
+                    ),
                     invalid_input=gene_symbol,
                 )
             )
@@ -435,20 +447,28 @@ class BioGridClient(LifeSciencesClient):
         limit = min(max_results, 10000)
 
         try:
-            rows = await self._rows_for(symbol, organism, include_interspecies)
-            genes = [g for g, _ in self._find_genes(symbol, organism, [row for _, row in rows])]
-            if rows and len(genes) != 1:
-                return self._not_one_gene(symbol, [g.symbol for g in genes], gene_symbol)
+            gene = Gene(symbol, SPECIES_STRAINS.get(organism, organism))
+            rows = await self._rows_of(gene, include_interspecies)
+            if not rows:
+                resolved = await self._resolve_alias(*gene, gene_symbol)
+                if isinstance(resolved, ErrorEnvelope):
+                    return resolved
+                if resolved and resolved != gene:
+                    gene = resolved
+                    rows = await self._rows_of(gene, include_interspecies)
 
             # Parse interactions
             interactions: list[GeneticInteraction] = []
-            for interaction_id, row in rows[:limit]:
+            for interaction_id, row in list(rows.items())[:limit]:
                 try:
-                    interactions.append(self._parse_interaction(interaction_id, row))
+                    interaction = self._parse_interaction(interaction_id, row)
                 except ValidationError as e:
                     return ErrorEnvelope.unreadable_record(
                         "BioGRID", f"interaction {interaction_id}", e, gene_symbol
                     )
+                if gene not in (interaction.gene_a, interaction.gene_b):
+                    return self._unresolved(symbol, [], len(rows), gene_symbol)
+                interactions.append(interaction)
 
             # Check if no interactions found
             if not interactions:
@@ -474,7 +494,6 @@ class BioGridClient(LifeSciencesClient):
             genetic_count = sum(1 for i in interactions if i.experimental_system_type == "genetic")
 
             # Build cross-references (omit if None per Constitution)
-            gene = genes[0]
             ids = {i.entrez_gene_a for i in interactions if i.gene_a == gene}
             ids |= {i.entrez_gene_b for i in interactions if i.gene_b == gene}
             ids.discard(None)

@@ -358,6 +358,7 @@ class InteractionResult(BaseModel):
 |------|---------|---------------|
 | `AMBIGUOUS_QUERY` | Query < 2 chars | "Provide at least 2 characters" |
 | `ENTITY_NOT_FOUND` | BioGRID returns no interactions | "Verify gene symbol is correct and has known interactions" |
+| `UNRESOLVED_ENTITY` | An alias that does not identify one gene (spec 017) | Lists the genes that have the name, or explains how to find the NCBI symbol |
 | `UPSTREAM_ERROR` | BioGRID API error (missing/invalid key, 500, timeout) | "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/" |
 | `RATE_LIMITED` | HTTP 429 or client-side rate limit | "Wait 1 second before retrying. Rate limit: 2 req/sec" |
 

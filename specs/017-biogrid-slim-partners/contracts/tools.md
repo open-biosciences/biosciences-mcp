@@ -12,6 +12,7 @@ Names, parameters and full-mode fields are unchanged.
 | `HER2`, `slim=true` | No sign that it is ERBB2 | `official_symbol` is `ERBB2` |
 | `MLL2` | Rows of two genes, mixed | `UNRESOLVED_ENTITY`, below |
 | `MT-CO1` | COX1's rows, no cross-reference | `UNRESOLVED_ENTITY`; the hint explains how to find `COX1` |
+| `RAF` | Rows of ZHX2 and RAF1, mixed | `UNRESOLVED_ENTITY`; names ZHX2 and counts the rows without it |
 | `7157` (an Entrez ID) | 5,998 rows, 10 without TP53 | `UNRESOLVED_ENTITY` |
 
 ```json

@@ -45,12 +45,13 @@ First work out which gene a name refers to, then return only that gene's interac
 
 ### Which gene does the name refer to?
 
-1. Ask BioGRID for rows matching the name as an official symbol (`searchNames=true`). If there are any, that is the gene.
-2. Otherwise ask without that parameter, which also matches synonyms. Find the genes that list the name as a synonym or systematic name. Look in the requested species first.
-3. One gene: use it. Several: return `UNRESOLVED_ENTITY` and list them, most interactions first. None: return the same code and point to Entrez search.
-4. If step 1 found nothing with other species left out, check whether the official symbol has cross-species rows before trying step 2. Otherwise an alias of another gene could answer for it. If it has, return the "other species were left out" error from spec 016.
+1. Use the ID under which BioGRID reports the species: 559292 for 4932, and 284812 for 4896.
+2. Ask for the name as an official symbol (`searchNames=true`). If there are rows, that is the gene.
+3. Otherwise ask without that parameter and with all species, which also matches synonyms. If a gene of the species officially has the name, it only has cross-species rows, so return the "other species were left out" error from spec 016.
+4. Accept the alias only if exactly one gene of the species lists it, and that gene is in every row. Then ask again with its official symbol, so the alias and the symbol give the same result.
+5. If not, return `UNRESOLVED_ENTITY`. The message lists the genes that have the name as a synonym, or says that the rows do not explain it.
 
-A gene is identified by official symbol and species. When BioGRID reports a strain (559292 for 4932), the species it reports is used.
+As a last check, a returned row that does not contain the gene gives the same error.
 
 ### Output
 

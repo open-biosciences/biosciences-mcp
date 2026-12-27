@@ -92,7 +92,9 @@ errors:
   UNRESOLVED_ENTITY:
     message: "{gene_symbol} is a synonym of several genes: {genes}"
     recovery_hint: "Compare them with search_genes, then call again with one: {genes}."
-    trigger: The name is no gene's official symbol and is a synonym of several (spec 017)
+    trigger: |
+      The name is no gene's official symbol, and is a synonym of several genes, or BioGRID's
+      rows do not all involve the one gene that lists it, or no row lists it (spec 017)
     example_invalid_input: "MLL2"
 
   ENTITY_NOT_FOUND:

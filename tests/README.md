@@ -491,14 +491,14 @@ def check_api_available():
 | ChEMBL | 42 | 20 | 62 | ✅ |
 | Open Targets | 32 | 11 | 43 | ✅ |
 | STRING | 0 | 11 | 11 | ✅ |
-| BioGRID | 40 | 17 | 57 | ✅ |
+| BioGRID | 48 | 17 | 65 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |
 | Entrez | 38 | 20 | 58 | ✅ |
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
 | ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **360** | **221** | **581+** | |
+| **Total** | **368** | **221** | **589+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
@@ -506,7 +506,7 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`.
 
-Marker totals on 2026-12-27: `unit` 659 (555 + 104 contract), `integration` 370
+Marker totals on 2026-12-27: `unit` 667 (563 + 104 contract), `integration` 370
 (300 + 70 contract), `e2e` 4.
 
 ---
