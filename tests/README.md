@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**875+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**930+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -283,16 +283,7 @@ survive a per-test loop.
 
 ---
 
-### Supporting Cast: Manual & Gap Tests
-
-**Manual Tests** (`tests/manual/`)
-- Debugging external service issues (Cloudflare blocking, rate limits)
-- Not run in CI/CD
-- Example: `test_ct_headers.py` diagnoses ClinicalTrials.gov TLS fingerprinting
-
-**Gap Tests** (`tests/gaps/`)
-- Validate grounding capabilities (synonym extraction)
-- Identify missing features for future development
+### Supporting Cast: Contract Tests
 
 **Contract Tests** (`tests/contract/`)
 - See Act IV below
@@ -506,16 +497,16 @@ def check_api_available():
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
-| ClinicalTrials | 13 | 0* | 13 | ✅ |
-| **Total** | **267** | **198** | **465+** | |
+| ClinicalTrials | 34 | 15* | 49 | ✅ |
+| **Total** | **288** | **213** | **501+** | |
 
-*ClinicalTrials.gov integration tests blocked by Cloudflare; use manual curl testing.
+*ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
-Contract tier (all servers, not per-server): **106** serialisation cases (unit) and
+Contract tier (all servers, not per-server): **104** serialisation cases (unit) and
 **69** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`.
 
-Marker totals on 2026-09-03: `unit` 557 (453 + 104 contract), `integration` 363
+Marker totals on 2026-12-27: `unit` 583 (479 + 104 contract), `integration` 363
 (294 + 69 contract), `e2e` 4.
 
 ---

@@ -177,15 +177,12 @@ class TestClinicalTrialsErrorRecovery:
     """ClinicalTrials-specific error recovery tests (US4: T059-T063)."""
 
     @pytest.fixture
-    async def ct_client(self):
+    async def ct_client(self, check_clinicaltrials_available):
         """Create a ClinicalTrials client."""
         client = ClinicalTrialsClient()
         yield client
         await client.close()
 
-    @pytest.mark.skip(
-        reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting - see CLAUDE.md"
-    )
     async def test_unresolved_entity_recovery_workflow(self, ct_client: ClinicalTrialsClient):
         """T059: Complete UNRESOLVED_ENTITY recovery workflow.
 
@@ -275,9 +272,6 @@ class TestClinicalTrialsErrorRecovery:
                     or "unavailable" in result.error.recovery_hint.lower()
                 )
 
-    @pytest.mark.skip(
-        reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting - see CLAUDE.md"
-    )
     async def test_entity_not_found_recovery_hint(self, ct_client: ClinicalTrialsClient):
         """T062: ENTITY_NOT_FOUND recovery hint for non-existent NCT ID.
 
@@ -303,9 +297,6 @@ class TestClinicalTrialsErrorRecovery:
         assert isinstance(search_result, PaginationEnvelope)
         assert len(search_result.items) > 0
 
-    @pytest.mark.skip(
-        reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting - see CLAUDE.md"
-    )
     async def test_complete_error_hint_recovery_success_cycle(
         self, ct_client: ClinicalTrialsClient
     ):
@@ -343,9 +334,6 @@ class TestClinicalTrialsErrorRecovery:
         assert trial_result.protocol is not None
         assert trial_result.protocol.study_type is not None
 
-    @pytest.mark.skip(
-        reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting - see CLAUDE.md"
-    )
     async def test_multiple_error_recovery_cycles_clinicaltrials(
         self, ct_client: ClinicalTrialsClient
     ):
