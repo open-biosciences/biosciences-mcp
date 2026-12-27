@@ -15,9 +15,9 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Record trimmed BioGRID responses in `tests/fixtures/biogrid/` with a README: RAD51 rows including `BRCA2(IV)`, and TP53 rows including mouse `Banp` (245967). No API key in any file
-- [ ] T002 [P] Record trimmed Open Targets responses in `tests/fixtures/opentargets/` with a README: APP's first page including `GO_0050896`, and TP53 filtered by `MONDO_0002561`
-- [ ] T003 Capture the "before" results for the competency questions that call either tool, using `scripts/validation/cq_replay.py`
+- [x] T001 [P] Record trimmed BioGRID responses in `tests/fixtures/biogrid/` with a README: RAD51 rows including `BRCA2(IV)`, and TP53 rows including mouse `Banp` (245967). No API key in any file
+- [x] T002 [P] Record trimmed Open Targets responses in `tests/fixtures/opentargets/` with a README: APP's first page including `GO_0050896`, and TP53 filtered by `MONDO_0002561`
+- [x] T003 Capture the "before" results for the competency questions that call either tool, using `scripts/validation/cq_replay.py`
 
 ## Phase 2: Foundational
 
