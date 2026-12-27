@@ -10,6 +10,7 @@ import time
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from biosciences_mcp.clients.base import LifeSciencesClient
 from biosciences_mcp.models.biogrid import (
@@ -252,6 +253,41 @@ class BioGridClient(LifeSciencesClient):
                 )
             )
 
+    @staticmethod
+    def _parse_interaction(interaction_id: str, row: dict[str, Any]) -> GeneticInteraction:
+        """Build an interaction from a BioGRID row, inventing nothing that is missing.
+
+        Raises:
+            ValidationError: If the row lacks information the model requires.
+        """
+        return GeneticInteraction.model_validate(
+            {
+                "biogrid_interaction_id": interaction_id,
+                "symbol_a": (row.get("OFFICIAL_SYMBOL_A") or "").upper(),
+                "symbol_b": (row.get("OFFICIAL_SYMBOL_B") or "").upper(),
+                "experimental_system": row.get("EXPERIMENTAL_SYSTEM") or "",
+                "experimental_system_type": (row.get("EXPERIMENTAL_SYSTEM_TYPE") or "").lower(),
+                "pubmed_id": _safe_int(row.get("PUBMED_ID")),
+                "throughput": row.get("THROUGHPUT") or None,
+                "organism_a_id": _safe_int(row.get("ORGANISM_A")),
+                "organism_b_id": _safe_int(row.get("ORGANISM_B")),
+                "entrez_gene_a": _safe_int(row.get("ENTREZ_GENE_A")),
+                "entrez_gene_b": _safe_int(row.get("ENTREZ_GENE_B")),
+            }
+        )
+
+    @staticmethod
+    def _entrez_id_of(
+        symbol: str, organism: int, interactions: list[GeneticInteraction]
+    ) -> int | None:
+        """Return the Entrez ID of the queried gene, which may be on either side of a row."""
+        for i in interactions:
+            if (i.symbol_a, i.organism_a_id) == (symbol, organism) and i.entrez_gene_a:
+                return i.entrez_gene_a
+            if (i.symbol_b, i.organism_b_id) == (symbol, organism) and i.entrez_gene_b:
+                return i.entrez_gene_b
+        return None
+
     async def get_interactions(
         self,
         gene_symbol: str,
@@ -296,7 +332,7 @@ class BioGridClient(LifeSciencesClient):
             params = {
                 "geneList": symbol,
                 "taxId": organism,
-                "includeInterspecies": "true" if include_interspecies else "false",
+                "interSpeciesExcluded": "false" if include_interspecies else "true",
                 "format": "json",
             }
 
@@ -326,30 +362,13 @@ class BioGridClient(LifeSciencesClient):
 
             # Parse interactions
             interactions = []
-            entrez_gene_a = None
-
             for interaction_id, interaction_data in list(data.items())[:limit]:
-                # Extract Entrez ID from first interaction
-                if entrez_gene_a is None:
-                    entrez_gene_a = _safe_int(interaction_data.get("ENTREZ_GENE_A"))
-
-                # Parse interaction
-                interaction = GeneticInteraction(
-                    biogrid_interaction_id=int(interaction_id),
-                    symbol_a=interaction_data.get("OFFICIAL_SYMBOL_A", "").upper(),
-                    symbol_b=interaction_data.get("OFFICIAL_SYMBOL_B", "").upper(),
-                    experimental_system=interaction_data.get("EXPERIMENTAL_SYSTEM", ""),
-                    experimental_system_type=interaction_data.get(
-                        "EXPERIMENTAL_SYSTEM_TYPE", "physical"
-                    ).lower(),
-                    pubmed_id=_safe_int(interaction_data.get("PUBMED_ID")),
-                    throughput=interaction_data.get("THROUGHPUT") or None,
-                    organism_a_id=_safe_int(interaction_data.get("ORGANISM_A_ID")) or organism,
-                    organism_b_id=_safe_int(interaction_data.get("ORGANISM_B_ID")) or organism,
-                    entrez_gene_a=_safe_int(interaction_data.get("ENTREZ_GENE_A")),
-                    entrez_gene_b=_safe_int(interaction_data.get("ENTREZ_GENE_B")),
-                )
-                interactions.append(interaction)
+                try:
+                    interactions.append(self._parse_interaction(interaction_id, interaction_data))
+                except ValidationError as e:
+                    return ErrorEnvelope.unreadable_record(
+                        "BioGRID", f"interaction {interaction_id}", e, gene_symbol
+                    )
 
             # Check if no interactions found
             if not interactions:
@@ -369,9 +388,8 @@ class BioGridClient(LifeSciencesClient):
             genetic_count = sum(1 for i in interactions if i.experimental_system_type == "genetic")
 
             # Build cross-references (omit if None per Constitution)
-            cross_refs = BioGridCrossReferences(
-                entrez=str(entrez_gene_a) if entrez_gene_a else None
-            )
+            entrez = self._entrez_id_of(symbol, organism, interactions)
+            cross_refs = BioGridCrossReferences(entrez=str(entrez) if entrez else None)
 
             result = InteractionResult(
                 query_gene=symbol,

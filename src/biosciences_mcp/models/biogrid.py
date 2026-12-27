@@ -15,8 +15,8 @@ from pydantic import Field, field_validator
 
 from biosciences_mcp.models.base import OmitNoneModel
 
-# Gene symbol validation pattern (allows alphanumeric, hyphens, underscores, and special chars)
-# BioGRID returns diverse gene symbols including viral genes and non-standard nomenclature
+# Format of the gene symbol a caller may ask about. Symbols that BioGRID returns are not
+# checked against it: they follow the conventions of many species (spec 016).
 GENE_SYMBOL_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9\-_@.]{0,29}$")
 
 
@@ -58,12 +58,12 @@ class GeneticInteraction(OmitNoneModel):
     entrez_gene_a: int | None = Field(None, description="Entrez Gene ID for gene A", gt=0)
     entrez_gene_b: int | None = Field(None, description="Entrez Gene ID for gene B", gt=0)
 
-    @field_validator("symbol_a", "symbol_b")
+    @field_validator("symbol_a", "symbol_b", "experimental_system")
     @classmethod
-    def validate_symbols(cls, v: str) -> str:
-        """Validate gene symbols match pattern."""
-        if not GENE_SYMBOL_PATTERN.match(v):
-            raise ValueError(f"Invalid gene symbol format: {v}")
+    def validate_present(cls, v: str) -> str:
+        """Require a value, in whatever format BioGRID uses (spec 016)."""
+        if not v.strip():
+            raise ValueError("must not be blank")
         return v
 
 
