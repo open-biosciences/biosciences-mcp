@@ -17,7 +17,7 @@ MCP Tool Coverage:
     - CQ-5: biogrid_search_genes, biogrid_get_interactions
     - CQ-6: iuphar_search_ligands
     - CQ-7: wikipathways_search_pathways
-    - CQ-8: clinicaltrials_search_trials (SKIPPED - Cloudflare blocking)
+    - CQ-8: clinicaltrials_search_trials
     - CQ-9: biogrid_get_interactions
     - CQ-10: chembl_search_compounds
     - CQ-11: ensembl_search_genes, ensembl_get_gene
@@ -25,12 +25,12 @@ MCP Tool Coverage:
     - CQ-13: wikipathways_search_pathways, wikipathways_get_pathway_components, chembl_search_compounds
     - CQ-14: chembl_search_compounds
     - CQ-15: chembl_search_compounds
-    - CQ-16: clinicaltrials_search_trials (SKIPPED - Cloudflare blocking)
+    - CQ-16: clinicaltrials_search_trials
     - CQ-17: chembl_search_compounds
     - CQ-18: uniprot_get_protein
     - CQ-19: chembl_get_compounds_batch
     - CQ-20: wikipathways_get_pathway, wikipathways_get_pathway_components
-    - CQ-21: clinicaltrials_get_trial (SKIPPED - Cloudflare blocking)
+    - CQ-21: clinicaltrials_get_trial
     - CQ-22: entrez_get_pubmed_links
     - CQ-23: wikipathways_get_pathways_for_gene
 """
@@ -220,10 +220,7 @@ async def test_cq7_pathway_mechanism_analysis():
 
 
 @pytest.mark.asyncio
-@pytest.mark.skip(
-    reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting"
-)
-async def test_cq8_clinical_trial_landscape():
+async def test_cq8_clinical_trial_landscape(check_clinicaltrials_available):
     """CQ-8: ALK-positive NSCLC Phase 3 trials.
 
     MCP Tool: clinicaltrials_search_trials
@@ -387,10 +384,7 @@ async def test_cq15_neuro_immunology_targets():
 
 
 @pytest.mark.asyncio
-@pytest.mark.skip(
-    reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting"
-)
-async def test_cq16_advanced_mutation_targeting():
+async def test_cq16_advanced_mutation_targeting(check_clinicaltrials_available):
     """CQ-16: KRAS G12D specific trials.
 
     MCP Tool: clinicaltrials_search_trials
@@ -498,10 +492,7 @@ async def test_cq20_pathway_components():
 
 
 @pytest.mark.asyncio
-@pytest.mark.skip(
-    reason="ClinicalTrials.gov blocks Python httpx clients via Cloudflare TLS fingerprinting"
-)
-async def test_cq21_trial_details():
+async def test_cq21_trial_details(check_clinicaltrials_available):
     """CQ-21: ClinicalTrials strict lookup (ALK+ NSCLC Phase 3).
 
     MCP Tool: clinicaltrials_get_trial

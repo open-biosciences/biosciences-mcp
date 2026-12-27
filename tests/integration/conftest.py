@@ -144,3 +144,23 @@ async def check_entrez_available():
     except Exception as e:
         pytest.skip(f"Entrez health check failed: {e}")
     return False
+
+
+@pytest.fixture(scope="session")
+def check_clinicaltrials_available() -> bool:
+    """Skip when ClinicalTrials.gov refuses or cannot serve this client, checked once per run.
+
+    The site has blocked Python clients with 403 in the past, so this probes with
+    httpx (what the client uses) instead of assuming either outcome.
+    """
+    try:
+        response = httpx.get(
+            "https://clinicaltrials.gov/api/v2/studies/NCT00461032",
+            params={"fields": "NCTId"},
+            timeout=10.0,
+        )
+    except httpx.HTTPError as e:
+        pytest.skip(f"ClinicalTrials.gov unavailable: {e!r}")
+    if response.status_code != 200:
+        pytest.skip(f"ClinicalTrials.gov refused the request: status={response.status_code}")
+    return True

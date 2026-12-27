@@ -506,10 +506,10 @@ def check_api_available():
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
-| ClinicalTrials | 13 | 0* | 13 | ✅ |
-| **Total** | **267** | **198** | **465+** | |
+| ClinicalTrials | 24 | 15* | 39 | ✅ |
+| **Total** | **278** | **213** | **491+** | |
 
-*ClinicalTrials.gov integration tests blocked by Cloudflare; use manual curl testing.
+*ClinicalTrials.gov live tests skip only when the API refuses the client (checked once per run).
 
 Contract tier (all servers, not per-server): **106** serialisation cases (unit) and
 **69** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5

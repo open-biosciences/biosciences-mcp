@@ -2,9 +2,7 @@
 
 These tests make live API calls to ClinicalTrials.gov and require internet connectivity.
 
-NOTE: These tests are SKIPPED due to Cloudflare TLS fingerprinting that blocks Python httpx
-clients with 403 Forbidden. The API itself works correctly (verified via curl).
-See CLAUDE.md "Manual Testing" section for curl-based verification commands.
+They skip only when `check_clinicaltrials_available` finds the API refusing this client.
 
 Run with:
     uv run pytest tests/integration/test_clinicaltrials_api.py -v -m integration
@@ -12,19 +10,12 @@ Run with:
 
 import pytest
 
-# Skip entire module due to Cloudflare blocking Python clients
-pytestmark = [
-    pytest.mark.clinicaltrials,
-    pytest.mark.skip(
-        reason="ClinicalTrials.gov Cloudflare blocks Python httpx clients (403 Forbidden). "
-        "API verified working via curl. See CLAUDE.md for manual test commands."
-    ),
-]
-
 from biosciences_mcp.clients.clinicaltrials import ClinicalTrialsClient
 from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.trial import Trial
 from biosciences_mcp.models.trial_location import TrialLocation
+
+pytestmark = [pytest.mark.clinicaltrials]
 
 # ==============================================================================
 # Fixtures
@@ -32,8 +23,8 @@ from biosciences_mcp.models.trial_location import TrialLocation
 
 
 @pytest.fixture
-async def client():
-    """Create a ClinicalTrials client for testing."""
+async def client(check_clinicaltrials_available):
+    """Create a ClinicalTrials client; skips if the API is unavailable."""
     client_instance = ClinicalTrialsClient()
     yield client_instance
     await client_instance.close()
@@ -70,8 +61,7 @@ class TestSearchTrialsIntegration:
 
         # Verify pagination metadata
         assert result.pagination is not None
-        assert "page_size" in result.pagination
-        assert result.pagination["page_size"] == 10
+        assert result.pagination.page_size == 10
 
     async def test_multi_filter_search(self, client: ClinicalTrialsClient):
         """T016: Multi-filter search (condition + phase + status)."""
@@ -133,10 +123,10 @@ class TestSearchTrialsIntegration:
         page1_ids = [item.id for item in page1.items]
 
         # If there's a next page cursor, fetch it
-        if page1.pagination.get("cursor"):
+        if page1.pagination.cursor:
             page2 = await client.search_trials(
                 query="asthma",
-                cursor=page1.pagination["cursor"],
+                cursor=page1.pagination.cursor,
                 page_size=5,
             )
 
@@ -165,6 +155,8 @@ class TestGetTrialIntegration:
         assert result.id == "NCT:00461032"
         assert len(result.title) > 0
         assert len(result.brief_summary) > 0
+        assert result.phase == "PHASE3"
+        assert result.enrollment == 1162
         assert result.status is not None
         assert result.protocol is not None
         assert result.protocol.study_type is not None
@@ -241,7 +233,7 @@ class TestGetTrialLocationsIntegration:
     async def test_multi_site_trial_with_contact_info(self, client: ClinicalTrialsClient):
         """T048: Multi-site trial returns locations with contact info."""
         # Use a known multi-site trial
-        result = await client.get_trial_locations("NCT:00461032")
+        result = await client.get_trial_locations("NCT:03290248")
 
         assert isinstance(result, list)
         # This trial should have locations
