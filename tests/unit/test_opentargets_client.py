@@ -141,6 +141,7 @@ class TestAssociations:
         assert isinstance(result, ErrorEnvelope)
         assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
         assert "MONDO_0004975" in result.error.recovery_hint
+        assert "EFO_0000616" not in result.error.recovery_hint  # Retired: finds nothing
         assert sent == []
 
     @pytest.mark.parametrize(

@@ -141,7 +141,7 @@ Counts here are illustrative.
 
 - No caller depends on today's slim fields. A search of the main branches of four downstream repositories found none in code. Agents may use them, because the graph-builder skill recommends slim mode for finding partners.
 - Shared names are common enough to matter. Of 41 well-known genes tested, 5 returned another gene's rows: APC, HTT, AR, CAT and MET. For HTT (Huntington disease), 62 of 542 rows belong to the serotonin transporter SLC6A4.
-- BioGRID can match on official symbols only, so FR-006 needs no guessing. An alias may need one extra request.
+- BioGRID can match on official symbols only, so FR-006 needs no guessing. An alias needs two extra requests.
 - Callers who need publications or throughput use full mode.
 
 ## Dependencies

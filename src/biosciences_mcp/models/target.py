@@ -176,7 +176,7 @@ class Association(OmitNoneModel):
 
     disease_id: str = Field(
         ...,
-        description="Disease, trait or process ID as Open Targets sends it (e.g., 'EFO_0000616')",
+        description="Disease, trait or process ID as Open Targets sends it (e.g., 'MONDO_0005070')",
     )
 
     disease_name: str = Field(
@@ -223,7 +223,7 @@ class Association(OmitNoneModel):
             "examples": [
                 {
                     "target_id": "ENSG00000141510",
-                    "disease_id": "EFO_0000616",
+                    "disease_id": "MONDO_0005070",
                     "disease_name": "neoplasm",
                     "score": 0.85,
                     "evidence_count": 142,

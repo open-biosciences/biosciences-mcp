@@ -17,8 +17,9 @@ inputs:
       Validated gene symbol (uppercase).
       MUST be validated via search_genes first.
     validation: |
-      Must match pattern: ^[A-Z0-9][A-Z0-9\-]{0,14}$
-      Client enforces uppercase (case normalization in search_genes)
+      Must match pattern: ^[A-Z0-9][A-Z0-9\-_@.]{0,29}$ after upper-casing.
+      Only what the caller sends is checked, not the names BioGRID returns (spec 016).
+      An alias is accepted if it identifies one gene (spec 017).
     examples:
       - "TP53"
       - "BRCA1"
@@ -39,7 +40,8 @@ inputs:
     default: 10000
     maximum: 10000
     description: |
-      Maximum number of interactions to return.
+      Maximum number of interactions to return. Counts interactions, not partners,
+      so a low limit makes slim counts partial.
       BioGRID default is 10,000 (NFR-003).
     examples:
       - 100   # For testing or well-connected genes
@@ -51,7 +53,8 @@ inputs:
     default: false
     description: |
       Whether to include cross-species interactions.
-      Default: false (same-species only)
+      Default: false (same-species only). Set to true for viral genes, whose
+      interactions are mostly with host proteins (spec 016).
 
   slim:
     type: boolean
@@ -89,6 +92,12 @@ output:
     total_count: 500
 
 errors:
+  AMBIGUOUS_QUERY:
+    message: "Invalid gene symbol format: {gene_symbol}"
+    recovery_hint: "Use search_genes to validate gene symbol first. If it returned this symbol for an alias, call again with the alias."
+    trigger: gene_symbol does not match the pattern
+    example_invalid_input: "TP53!"
+
   UNRESOLVED_ENTITY:
     message: "{gene_symbol} is a synonym of several genes: {genes}"
     recovery_hint: "Compare them with search_genes, then call again with one: {genes}."
@@ -99,17 +108,21 @@ errors:
 
   ENTITY_NOT_FOUND:
     http_status: 404
-    message: "No interactions found for gene symbol: {gene_symbol}"
-    recovery_hint: "Verify gene symbol is correct and has known interactions in BioGRID. Try search_genes to validate symbol first."
-    trigger: BioGRID returns empty result set
-    note: Unless other species were requested, the hint names include_interspecies=true (spec 016)
+    message: "No interactions found for gene: {gene_symbol}"
+    recovery_hint: "Interactions with other species were left out. Retry with include_interspecies=true to include them, or verify the gene symbol."
+    trigger: BioGRID returns no rows, or only cross-species rows that were left out
+    note: |
+      With include_interspecies=true the hint is "Verify gene symbol is correct and has
+      known interactions in BioGRID"
     example_invalid_input: "NONEXISTENT"
 
   UPSTREAM_ERROR:
     http_status: 502
     message: "BioGRID API error: {details}"
     recovery_hint: "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/"
-    trigger: BioGRID API returns error (missing/invalid API key, 500, timeout)
+    trigger: |
+      BioGRID API returns error (missing/invalid API key, 500, timeout), or a record lacks
+      required data. The message then names the record (spec 016)
     example_invalid_input: ""
 
   RATE_LIMITED:
@@ -182,14 +195,13 @@ examples:
     output:
       query_gene: "TP53"
       interactions:
-        - biogrid_interaction_id: 7654321
-          symbol_a: "TP53"
-          symbol_b: "SV40_TAg"
-          experimental_system: "Affinity Capture-Western"
+        - biogrid_interaction_id: 245967
+          symbol_a: "BANP"
+          symbol_b: "TP53"
+          experimental_system: "Co-localization"
           experimental_system_type: "physical"
-          organism_a_id: 9606
-          organism_b_id: 10632  # Simian virus 40
-          ...
+          organism_a_id: 10090  # Mus musculus
+          organism_b_id: 9606
       cross_references:
         entrez: "7157"
       physical_count: 95
@@ -198,7 +210,8 @@ examples:
 
 usage_notes:
   - ALWAYS call search_genes first to validate gene symbol
-  - Gene symbols are case-sensitive after validation (uppercase only)
+  - Gene symbols are case-insensitive; the client upper-cases them
+  - The queried gene can be on either side of an interaction
   - Interactions are sorted by biogrid_interaction_id (ascending)
   - physical_count + genetic_count = total_count
   - total_count = len(interactions)
@@ -211,6 +224,7 @@ performance:
   - Well-connected genes (TP53, BRCA1): ~1-2 seconds
   - Sparse genes: ~200-500ms
   - Rate limit: 2 req/sec client-side
+  - An alias needs two more requests, about one second
 
 adr_compliance:
   - "Simplified Fuzzy-to-Fact: Requires validated gene symbol from search_genes"

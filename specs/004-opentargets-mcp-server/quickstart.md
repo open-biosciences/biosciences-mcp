@@ -170,7 +170,7 @@ while True:
 # Get only breast cancer associations for BRCA1
 associations = await session.call_tool("get_associations", {
     "target_id": "ENSG00000012048",  # BRCA1
-    "disease_id": "EFO_0000305",  # breast carcinoma
+    "disease_id": "MONDO_0004989",  # breast carcinoma
     "page_size": 50
 })
 ```

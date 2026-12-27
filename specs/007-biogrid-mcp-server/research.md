@@ -55,7 +55,7 @@
 - `format=count` is lightweight (~200ms) — returns single integer, not full interaction data
 - `searchNames=true` matches official symbols; if there are none, the name is resolved as an alias (corrected by spec 017)
 - Client-side regex serves as fail-fast guard only (prevents invalid API calls)
-- `count == 0` → ENTITY_NOT_FOUND error (gene not in BioGRID)
+- `count == 0` → resolve the name as an alias; if no gene lists it, ENTITY_NOT_FOUND error (changed by spec 017)
 - `count > 0` → return BioGridSearchCandidate with `interaction_count` metadata
 
 **Validation Pattern**:
