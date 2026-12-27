@@ -8,7 +8,7 @@ These models define the standard response formats for all Biosciences MCP tools:
 from enum import StrEnum
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from biosciences_mcp.models.base import OmitNoneModel
 
@@ -109,6 +109,24 @@ class ErrorEnvelope(BaseModel):
                 code=ErrorCode.UPSTREAM_ERROR,
                 message=message,
                 recovery_hint="HGNC API may be temporarily unavailable. Retry later.",
+            )
+        )
+
+    @classmethod
+    def unreadable_record(
+        cls, source: str, record: str, error: ValidationError, invalid_input: str
+    ) -> "ErrorEnvelope":
+        """Create UPSTREAM_ERROR for a source record that lacks required information."""
+        fields = ", ".join(dict.fromkeys(str(e["loc"][0]) for e in error.errors() if e["loc"]))
+        return cls(
+            error=ErrorDetail(
+                code=ErrorCode.UPSTREAM_ERROR,
+                message=f"{source} {record} could not be read: missing or invalid {fields}",
+                recovery_hint=(
+                    "This is a problem with the source data, so retrying will not help. "
+                    f"Report the record to {source}."
+                ),
+                invalid_input=invalid_input,
             )
         )
 

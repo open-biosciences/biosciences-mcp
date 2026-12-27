@@ -137,7 +137,7 @@ class GeneticInteraction(BaseModel):
 
 **Validation Rules**:
 - `biogrid_interaction_id`: Must be positive integer
-- `symbol_a`, `symbol_b`: Must match gene symbol pattern
+- `symbol_a`, `symbol_b`: Must not be blank; returned as BioGRID sends them, upper-cased (changed by spec 016)
 - `experimental_system_type`: Must be exactly "physical" or "genetic"
 - `throughput`: If present, must be exactly "High Throughput" or "Low Throughput"
 - `pubmed_id`: If present, must be positive integer
@@ -407,8 +407,8 @@ def to_slim(self) -> dict[str, Any]:
 | `EXPERIMENTAL_SYSTEM_TYPE` | `experimental_system_type` | "physical" or "genetic" |
 | `PUBMED_ID` | `pubmed_id` | int() if present else None |
 | `THROUGHPUT` | `throughput` | passthrough if present else None |
-| `ORGANISM_A_ID` | `organism_a_id` | int() |
-| `ORGANISM_B_ID` | `organism_b_id` | int() |
+| `ORGANISM_A` | `organism_a_id` | int(); missing is an error (corrected by spec 016) |
+| `ORGANISM_B` | `organism_b_id` | int(); missing is an error (corrected by spec 016) |
 | `ENTREZ_GENE_A` | `entrez_gene_a` | int() if present else None |
 | `ENTREZ_GENE_B` | `entrez_gene_b` | int() if present else None |
 

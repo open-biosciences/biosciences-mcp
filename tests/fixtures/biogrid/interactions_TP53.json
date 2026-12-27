@@ -1,0 +1,54 @@
+{
+  "16305": {
+    "BIOGRID_INTERACTION_ID": 16305,
+    "ENTREZ_GENE_A": "7157",
+    "ENTREZ_GENE_B": "51741",
+    "OFFICIAL_SYMBOL_A": "TP53",
+    "OFFICIAL_SYMBOL_B": "WWOX",
+    "EXPERIMENTAL_SYSTEM": "Two-hybrid",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 11058590,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "16334": {
+    "BIOGRID_INTERACTION_ID": 16334,
+    "ENTREZ_GENE_A": "7157",
+    "ENTREZ_GENE_B": "8556",
+    "OFFICIAL_SYMBOL_A": "TP53",
+    "OFFICIAL_SYMBOL_B": "CDC14A",
+    "EXPERIMENTAL_SYSTEM": "Two-hybrid",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 10644693,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "244645": {
+    "BIOGRID_INTERACTION_ID": 244645,
+    "ENTREZ_GENE_A": "472",
+    "ENTREZ_GENE_B": "7157",
+    "OFFICIAL_SYMBOL_A": "ATM",
+    "OFFICIAL_SYMBOL_B": "TP53",
+    "EXPERIMENTAL_SYSTEM": "Phenotypic Enhancement",
+    "EXPERIMENTAL_SYSTEM_TYPE": "genetic",
+    "PUBMED_ID": 9135004,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "245967": {
+    "BIOGRID_INTERACTION_ID": 245967,
+    "ENTREZ_GENE_A": "53325",
+    "ENTREZ_GENE_B": "7157",
+    "OFFICIAL_SYMBOL_A": "Banp",
+    "OFFICIAL_SYMBOL_B": "TP53",
+    "EXPERIMENTAL_SYSTEM": "Co-localization",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 12494467,
+    "ORGANISM_A": 10090,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  }
+}

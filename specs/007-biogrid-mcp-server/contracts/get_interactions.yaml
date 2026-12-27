@@ -94,6 +94,7 @@ errors:
     message: "No interactions found for gene symbol: {gene_symbol}"
     recovery_hint: "Verify gene symbol is correct and has known interactions in BioGRID. Try search_genes to validate symbol first."
     trigger: BioGRID returns empty result set
+    note: Unless other species were requested, the hint names include_interspecies=true (spec 016)
     example_invalid_input: "NONEXISTENT"
 
   UPSTREAM_ERROR:

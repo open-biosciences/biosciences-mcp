@@ -1,0 +1,54 @@
+{
+  "14055": {
+    "BIOGRID_INTERACTION_ID": 14055,
+    "ENTREZ_GENE_A": "675",
+    "ENTREZ_GENE_B": "5888",
+    "OFFICIAL_SYMBOL_A": "BRCA2",
+    "OFFICIAL_SYMBOL_B": "RAD51",
+    "EXPERIMENTAL_SYSTEM": "Two-hybrid",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 9126738,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "14069": {
+    "BIOGRID_INTERACTION_ID": 14069,
+    "ENTREZ_GENE_A": "5888",
+    "ENTREZ_GENE_B": "10635",
+    "OFFICIAL_SYMBOL_A": "RAD51",
+    "OFFICIAL_SYMBOL_B": "RAD51AP1",
+    "EXPERIMENTAL_SYSTEM": "Two-hybrid",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 9396801,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "337368": {
+    "BIOGRID_INTERACTION_ID": 337368,
+    "ENTREZ_GENE_A": "828230",
+    "ENTREZ_GENE_B": "5888",
+    "OFFICIAL_SYMBOL_A": "BRCA2(IV)",
+    "OFFICIAL_SYMBOL_B": "RAD51",
+    "EXPERIMENTAL_SYSTEM": "Two-hybrid",
+    "EXPERIMENTAL_SYSTEM_TYPE": "physical",
+    "PUBMED_ID": 16415210,
+    "ORGANISM_A": 3702,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "Low Throughput"
+  },
+  "1278503": {
+    "BIOGRID_INTERACTION_ID": 1278503,
+    "ENTREZ_GENE_A": "641",
+    "ENTREZ_GENE_B": "5888",
+    "OFFICIAL_SYMBOL_A": "BLM",
+    "OFFICIAL_SYMBOL_B": "RAD51",
+    "EXPERIMENTAL_SYSTEM": "Synthetic Growth Defect",
+    "EXPERIMENTAL_SYSTEM_TYPE": "genetic",
+    "PUBMED_ID": 24104479,
+    "ORGANISM_A": 9606,
+    "ORGANISM_B": 9606,
+    "THROUGHPUT": "High Throughput"
+  }
+}

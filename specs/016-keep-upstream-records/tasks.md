@@ -31,21 +31,21 @@ None. The two clients are independent.
 
 ### Tests
 
-- [ ] T004 [US1] In `tests/unit/test_biogrid_client.py`: a response containing `BRCA2(IV)` returns every row, that name included
-- [ ] T005 [US3] In the same file: organisms come from the response; the mouse row has `organism_a_id` 10090
-- [ ] T006 [US3] In the same file: `interSpeciesExcluded` is `true` by default and `false` when other species are requested
-- [ ] T007 [US4] In the same file: a row with a blank name, or no type, system or organism, returns an `UPSTREAM_ERROR` that names the record and does not mention the network
-- [ ] T008 [US1] In the same file: a badly formed caller symbol is still rejected
-- [ ] T024 [US1] In the same file: the Entrez cross-reference belongs to the queried gene, on either side of a row, and is omitted if no row matches (#42)
-- [ ] T009 [US3] In the same file: the species labels reach an MCP caller
+- [x] T004 [US1] In `tests/unit/test_biogrid_client.py`: a response containing `BRCA2(IV)` returns every row, that name included
+- [x] T005 [US3] In the same file: organisms come from the response; the mouse row has `organism_a_id` 10090
+- [x] T006 [US3] In the same file: `interSpeciesExcluded` is `true` by default and `false` when other species are requested
+- [x] T007 [US4] In the same file: a row with a blank name, or no type, system or organism, returns an `UPSTREAM_ERROR` that names the record and does not mention the network
+- [x] T008 [US1] In the same file: a badly formed caller symbol is still rejected
+- [x] T024 [US1] In the same file: the Entrez cross-reference belongs to the queried gene, on either side of a row, and is omitted if no row matches (#42)
+- [x] T009 [US3] In the same file: the species labels reach an MCP caller
 
 ### Implementation
 
-- [ ] T010 [US1] Replace the pattern check on returned names with a not-blank check in `src/biosciences_mcp/models/biogrid.py`
-- [ ] T011 [US3] Read `ORGANISM_A` and `ORGANISM_B`, and send `interSpeciesExcluded`, in `src/biosciences_mcp/clients/biogrid.py`
-- [ ] T012 [US4] Remove the invented type and organism, and add the unreadable-record error, in `src/biosciences_mcp/clients/biogrid.py`
-- [ ] T025 [US1] Take the Entrez cross-reference from the matching side of a row in `src/biosciences_mcp/clients/biogrid.py` (#42)
-- [ ] T013 [US3] Correct the organism fields and the name rule in `specs/007-biogrid-mcp-server/data-model.md`
+- [x] T010 [US1] Replace the pattern check on returned names with a not-blank check in `src/biosciences_mcp/models/biogrid.py`
+- [x] T011 [US3] Read `ORGANISM_A` and `ORGANISM_B`, and send `interSpeciesExcluded`, in `src/biosciences_mcp/clients/biogrid.py`
+- [x] T012 [US4] Remove the invented type and organism, and add the unreadable-record error, in `src/biosciences_mcp/clients/biogrid.py`
+- [x] T025 [US1] Take the Entrez cross-reference from the matching side of a row in `src/biosciences_mcp/clients/biogrid.py` (#42)
+- [x] T013 [US3] Correct the organism fields and the name rule in `specs/007-biogrid-mcp-server/data-model.md`
 
 **Checkpoint**: PR A is ready when T019 to T023 pass for BioGRID.
 
@@ -89,3 +89,9 @@ T001 and T002 can run together. After that, PR A and PR B can be built side by s
 ## Implementation strategy
 
 PR A first: it stops wrong species labels. Then PR B. Each can ship and be reverted on its own.
+
+## Phase 6: Convergence
+
+From `/speckit-converge` on 2026-12-27, run against both implementation branches merged together.
+
+- [ ] T026 Name the partner gene, and the species when other species are included, in the slim output of `InteractionResult.to_slim()` in `src/biosciences_mcp/models/biogrid.py`, per FR-004 and FR-010 (partial). It changes the slim format, so it needs its own decision; tracked in #43

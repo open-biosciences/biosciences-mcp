@@ -52,6 +52,8 @@ The client reads `ORGANISM_A_ID`, which BioGRID never sends (missing from all 25
 
 **Decision**: read the real fields and send `interSpeciesExcluded`. Spec 007's research already names that parameter.
 
+**Added in review**: TP53 is not typical. Viral genes mostly interact with host proteins, so the default leaves out nearly everything: SARS-CoV-2 `ORF3A` goes from 3,026 rows to 42, and HPV18 `E6` from 340 to none. BioGRID sends `[]`, not `{}`, when no rows are left.
+
 ## R6. Cross-reference of the queried gene (#42)
 
 The client takes the Entrez ID of the first gene in the first row. That is the partner for KRAS, EGFR and MYC, and would be for RAD51 once it works.

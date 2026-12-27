@@ -266,3 +266,17 @@ class TestBioGridClientIntegration:
             # If API returns empty result, that's also valid
             assert isinstance(result, InteractionResult)
             assert len(result.interactions) == 0
+
+    async def test_rad51_other_species_are_labelled_or_left_out(self, client: BioGridClient):
+        """Spec 016: RAD51 has a plant interactor whose name is not a human-style symbol."""
+        human = await client.get_interactions("RAD51")
+        everything = await client.get_interactions("RAD51", include_interspecies=True)
+
+        assert isinstance(human, InteractionResult)
+        assert isinstance(everything, InteractionResult)
+        assert {(i.organism_a_id, i.organism_b_id) for i in human.interactions} == {(9606, 9606)}
+        assert human.cross_references.entrez == "5888"
+        assert everything.total_count > human.total_count
+        assert any(
+            i.symbol_a == "BRCA2(IV)" and i.organism_a_id == 3702 for i in everything.interactions
+        )
