@@ -94,4 +94,4 @@ PR A first: it stops wrong species labels. Then PR B. Each can ship and be rever
 
 From `/speckit-converge` on 2026-12-27, run against both implementation branches merged together.
 
-- [ ] T026 Name the partner gene, and the species when other species are included, in the slim output of `InteractionResult.to_slim()` in `src/biosciences_mcp/models/biogrid.py`, per FR-004 and FR-010 (partial). It changes the slim format, so it needs its own decision; tracked in #43
+- [x] T026 (done by spec 017) Name the partner gene, and the species when other species are included, in the slim output of `InteractionResult.to_slim()` in `src/biosciences_mcp/models/biogrid.py`, per FR-004 and FR-010 (partial). It changes the slim format, so it needs its own decision; tracked in #43

@@ -283,42 +283,21 @@ class InteractionResult(BaseModel):
 
 **Purpose**: Token-budgeted output for context-constrained agents
 
-**Returns**: Reduced dict with only essential fields (~15 tokens/interaction vs ~100 full)
-
-```python
-def to_slim(self) -> dict[str, Any]:
-    """Return slim representation with minimal fields."""
-    return {
-        "query_gene": self.query_gene,
-        "interactions": [
-            {
-                "symbol_b": i.symbol_b,
-                "experimental_system_type": i.experimental_system_type,
-            }
-            for i in self.interactions
-        ],
-        "physical_count": self.physical_count,
-        "genetic_count": self.genetic_count,
-        "total_count": self.total_count,
-    }
-```
+**Returns**: One entry per partner, most interactions first (changed by spec 017; see its [data model](../017-biogrid-slim-partners/data-model.md))
 
 **Example (slim=True)**:
 ```json
 {
   "query_gene": "TP53",
-  "interactions": [
-    {"symbol_b": "MDM2", "experimental_system_type": "physical"},
-    {"symbol_b": "ATM", "experimental_system_type": "physical"},
-    {"symbol_b": "BRCA1", "experimental_system_type": "genetic"}
+  "partners": [
+    {"partner": "MDM2", "physical": {"Two-hybrid": 2}},
+    {"partner": "ATM", "genetic": {"Phenotypic Enhancement": 1}}
   ],
   "physical_count": 2,
   "genetic_count": 1,
   "total_count": 3
 }
 ```
-
-**Token savings**: ~85% reduction for large interaction networks (e.g., TP53 with 1000+ interactions)
 
 ## Envelopes
 
@@ -379,6 +358,7 @@ def to_slim(self) -> dict[str, Any]:
 |------|---------|---------------|
 | `AMBIGUOUS_QUERY` | Query < 2 chars | "Provide at least 2 characters" |
 | `ENTITY_NOT_FOUND` | BioGRID returns no interactions | "Verify gene symbol is correct and has known interactions" |
+| `UNRESOLVED_ENTITY` | An alias that does not identify one gene (spec 017) | Lists the genes that have the name, or explains how to find the NCBI symbol |
 | `UPSTREAM_ERROR` | BioGRID API error (missing/invalid key, 500, timeout) | "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/" |
 | `RATE_LIMITED` | HTTP 429 or client-side rate limit | "Wait 1 second before retrying. Rate limit: 2 req/sec" |
 

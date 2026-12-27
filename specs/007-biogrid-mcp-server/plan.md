@@ -71,7 +71,7 @@ Build a FastMCP server that wraps the BioGRID API for genetic and protein intera
   - FR-013: `get_interactions` supports `slim=True` (~15 tokens/interaction vs ~100 full)
   - FR-014: `search_genes` accepts `slim` for API consistency
   - NFR-003: max_results parameter caps interactions at 10,000
-  - `InteractionResult.to_slim()` returns minimal dict (symbol_b, experimental_system_type)
+  - `InteractionResult.to_slim()` returns minimal dict (symbol_b, experimental_system_type); replaced by spec 017, which groups by partner
 - **Implementation**: Slim mode returns only essential fields for context-efficient agent reasoning
 - **Risk**: None - follows established pattern from ChEMBL/PubChem/Ensembl/Entrez
 

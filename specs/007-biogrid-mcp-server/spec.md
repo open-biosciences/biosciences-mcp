@@ -115,7 +115,7 @@ As a genetics researcher, when I encounter errors during BioGRID queries (rate l
 
 - **FR-013**: `get_interactions` MUST support `slim=True` parameter (Constitution Principle IV)
   - Default (False): Full interaction records with all fields (~100 tokens/interaction)
-  - Slim (True): Minimal fields only: symbol_b, experimental_system_type (~15 tokens/interaction)
+  - Slim (True): One entry per partner, with counts by type and method, and the species if different (changed by spec 017)
   - `InteractionResult` MUST implement `to_slim()` method returning reduced dict
 - **FR-014**: `search_genes` MUST accept `slim` parameter for API consistency (Constitution Principle IV)
   - BioGridSearchCandidate is already minimal (~30 tokens); slim mode returns same fields

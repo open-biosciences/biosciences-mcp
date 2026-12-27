@@ -75,6 +75,12 @@ Legend: date = artifact header date; `✓` = artifact present, produced by the d
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-tasks` | `tasks.md`, 23 tasks | this PR | Stories 1 and 3 ship together for BioGRID |
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-implement` | BioGRID and Open Targets clients, models and tests | one PR per server | T024 and T025 were added for #42, found while implementing |
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-converge` (both branches merged) | `tasks.md` Convergence phase, 1 task appended | BioGRID PR | Slim mode loses partners and species; tracked in #43 |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-specify` | `specs/017-biogrid-slim-partners/spec.md`, `checklists/requirements.md` | this PR | Mixed-gene results were found while testing aliases and added to scope; the owner approved the spec and its five decisions on 2026-12-27 |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-plan`, `/speckit-tasks` | `plan.md`, `research.md`, `data-model.md`, `contracts/tools.md`, `quickstart.md`, `tasks.md` (14 tasks) | this PR | `/speckit-clarify` not run. FR-011 reworded: search returns the official symbol for an alias |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-implement` | BioGRID client, model, tool descriptions, tests and spec 007 | this PR | Tests written first: 15 failed on the old code |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-converge` | No tasks appended | this PR | All requirements met. A missing test for a name that matches no single gene was found and added |
+| 2026-12-27 | 017 biogrid-slim-partners | PR #49 review (`/pr-review 49`), then remediation | client, model, tool descriptions, tests, `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/tools.md`, `quickstart.md`, `tasks.md` | this PR | Two wrong-identity cases fixed that the first tests and converge missed. FR-012 and FR-013 added; one edge case reversed |
+| 2026-12-27 | 017 biogrid-slim-partners | Second PR #49 review, then remediation | client, tests, `spec.md`, `plan.md`, `research.md`, `contracts/tools.md`, `tasks.md`, spec 007 contract | this PR | Alias resolution rewritten with a stricter rule (FR-013) instead of patched. Checked live against random real aliases |
 
 ## Discrepancies worth knowing
 
@@ -90,3 +96,4 @@ Legend: date = artifact header date; `✓` = artifact present, produced by the d
 | 014 depmap | Built in `donbr/lifesciences-research` (PRs #24, #25), not here. Order was scaffold → code → Spec Kit artifacts → fixes (commits `d1ea300`, `5a1f65a`, `9d32623`, `0e75fb8`, all 2026-09-02); `plan.md` records the Principle V violation. Not migrated to this repository as of 2026-09-03. |
 | 015 fastmcp-4-upgrade | Spec Kit in this repository from 2026-09-30, specify first; see the v1.0.4 runs table. Exception: PR #18 (gateway mount fix, a prerequisite) was opened before the spec. |
 | 016 keep-upstream-records | Spec Kit in this repository from 2026-12-27, specify first; see the v1.0.4 runs table. |
+| 017 biogrid-slim-partners | Spec Kit in this repository from 2026-12-27, specify first; see the v1.0.4 runs table. |

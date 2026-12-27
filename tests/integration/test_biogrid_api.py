@@ -96,22 +96,14 @@ class TestBioGridClientIntegration:
 
         assert isinstance(result, dict)
         assert result["query_gene"] == "TP53"
-        assert result["total_count"] == len(result["interactions"])
-        assert result["physical_count"] >= 0
-        assert result["genetic_count"] >= 0
-        assert result["total_count"] <= 10
+        assert result["total_count"] == 10
+        for kind in ("physical", "genetic"):
+            counted = sum(n for p in result["partners"] for n in p.get(kind, {}).values())
+            assert counted == result[f"{kind}_count"]
 
-        # Slim interactions should only have symbol_b and experimental_system_type
-        interaction = result["interactions"][0]
-        assert "symbol_b" in interaction
-        assert "experimental_system_type" in interaction
-        assert interaction["experimental_system_type"] in ["physical", "genetic"]
-
-        # Full fields should NOT be present in slim mode
-        assert "biogrid_interaction_id" not in interaction
-        assert "symbol_a" not in interaction
-        assert "experimental_system" not in interaction
-        assert "pubmed_id" not in interaction
+        # Each entry has the partner, its evidence counts and, if different, its species
+        for entry in result["partners"]:
+            assert set(entry) <= {"partner", "organism_id", "physical", "genetic"}
 
         # cross_references should NOT be present at top level in slim mode
         assert "cross_references" not in result
@@ -280,3 +272,36 @@ class TestBioGridClientIntegration:
         assert any(
             i.symbol_a == "BRCA2(IV)" and i.organism_a_id == 3702 for i in everything.interactions
         )
+
+    async def test_slim_and_full_name_the_same_rad51_partners(self, client: BioGridClient):
+        """Spec 017: slim mode hid 99 of RAD51's 243 partners."""
+        full = await client.get_interactions("RAD51")
+        slim = await client.get_interactions("RAD51", slim=True)
+
+        assert isinstance(full, InteractionResult)
+        assert isinstance(slim, dict)
+        expected = {i.symbol_b if i.symbol_a == "RAD51" else i.symbol_a for i in full.interactions}
+        names = [p["partner"] for p in slim["partners"]]
+        assert set(names) == expected
+        assert len(names) == len(expected)
+
+    async def test_names_shared_by_several_genes(self, client: BioGridClient):
+        """Spec 017: MET is a synonym of SLTM and RNMT; MLL2 names two genes."""
+        met = await client.get_interactions("MET")
+        assert isinstance(met, InteractionResult)
+        assert all("MET" in (i.symbol_a, i.symbol_b) for i in met.interactions)
+
+        mll2 = await client.get_interactions("MLL2")
+        assert isinstance(mll2, ErrorEnvelope)
+        assert mll2.error.code.value == "UNRESOLVED_ENTITY"
+        assert "KMT2D, KMT2B" in mll2.error.message
+
+    async def test_alias_resolves_to_its_gene(self, client: BioGridClient):
+        """Spec 017: HER2 is ERBB2."""
+        search = await client.search_genes("HER2")
+        assert isinstance(search, PaginationEnvelope)
+        assert [c.symbol for c in search.items] == ["ERBB2"]
+
+        result = await client.get_interactions("HER2", max_results=5)
+        assert isinstance(result, InteractionResult)
+        assert result.cross_references.entrez == "2064"

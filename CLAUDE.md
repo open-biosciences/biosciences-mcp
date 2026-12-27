@@ -14,7 +14,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | Open Targets | v0.1.0 | 43 | ✅ Complete |
 | DrugBank | v0.1.0 | 33 | ⛔ Blocked (API key required) |
 | STRING | v0.1.0 | 11 | ✅ Complete |
-| BioGRID | v0.1.0 | 32 | ✅ Complete |
+| BioGRID | v0.1.0 | 65 | ✅ Complete |
 | Ensembl | v0.1.0 | 86 | ✅ Complete |
 | Entrez | v0.1.0 | 58 | ✅ Complete |
 | PubChem | v0.1.0 | 85 | ✅ Complete |
@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 930+ tests (637 unit + 366 integration + 4 e2e; the `contract` marker selects the 173-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 930+ tests (667 unit + 370 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,11 +78,11 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (637 tests, no network)
-uv run pytest -m integration -v                       # Integration tests (366 tests)
+uv run pytest -m unit -v                              # Unit tests (667 tests, no network)
+uv run pytest -m integration -v                       # Integration tests (370 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
-uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (69, network)
+uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (70, network)
 uv run pytest -m "not integration" -v                 # Fast local dev
 uv run pytest -m "unit and clinicaltrials" -v         # API-specific unit tests
 uv run pytest -m "integration and chembl" -v          # API-specific integration tests
@@ -131,6 +131,7 @@ Spec Kit v1.0.4 (upgraded 2026-09-03, AGE-702). Commands are skills under `.clau
 - **Tool parameter constraints (ADR-001 §3)**: never put a CURIE `pattern=` on a `@mcp.tool` parameter. FastMCP validates arguments before the tool body runs and returns a pydantic string instead of the ErrorEnvelope (IUPHAR did this until AGE-695); validate in the client and return `UNRESOLVED_ENTITY`. `tests/contract/` fails on this.
 - **Cross-reference values (ADR-001 Appendix A)**: build every `cross_references` value through `normalize_xref(key, value)` in `models/cross_references.py`; never hand-prefix or strip identifiers in a client. The registry form is bare local ids except for prefixed keys (`hgnc`, `orphanet`, `ucsc`, `pubmed`, `mondo`, `efo`).
 - **Upstream values (spec 016)**: check the format of what callers send, not of what a source returns. In record fields, return unfamiliar names and IDs as sent (`cross_references` values still go through `normalize_xref`), and never fill in a missing value. If a record lacks required information, return `ErrorEnvelope.unreadable_record(...)`.
+- **BioGRID names (spec 017)**: BioGRID matches synonyms unless `searchNames=true` is sent, so `MET` also returns rows of SLTM and RNMT. It also matches names that its rows do not list, so seeing a gene in some rows is not proof. `_resolve_alias` in `clients/biogrid.py` accepts an alias only if one gene lists it and is in every row.
 - **ClinicalTrials.gov**: Cloudflare has blocked Python httpx clients (403) in the past; on 2026-12-26 httpx worked locally and from the deployed gateway. Live tests probe once per run (`check_clinicaltrials_available`) and skip only on a 429 that outlasts its retries (ADR-007 §2(e)); a 403, an outage or any other error fails. Parsing tests use recorded responses in `tests/fixtures/clinicaltrials/`; the field mapping is `specs/013-clinicaltrials-mcp-server/data-model.md`.
 - **DrugBank**: Requires commercial API key. Implementation complete, integration tests skip without key.
 - **ChEMBL**: Frequently returns 500 errors. Use Open Targets `knownDrugs` GraphQL as fallback.
