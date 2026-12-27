@@ -125,6 +125,8 @@ async def search_trials(
                 Optional - omit to search all statuses.
         phase: Filter by trial phase (PHASE1, PHASE2, PHASE3, PHASE4, EARLY_PHASE1, NA).
                Optional - omit to search all phases.
+               Results show only the first phase a trial lists, so a Phase 2/3
+               trial found with PHASE3 has phase "PHASE2".
         condition: Filter by condition/disease name (e.g., "diabetes", "lung cancer").
                    Optional - narrows results to specific conditions.
         intervention: Filter by intervention/treatment name (e.g., "bevacizumab", "surgery").

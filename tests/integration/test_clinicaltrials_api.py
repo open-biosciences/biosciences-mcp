@@ -254,40 +254,19 @@ class TestGetTrialLocationsIntegration:
         assert hasattr(first_location, "contact_email")
 
     async def test_international_trial_state_omission(self, client: ClinicalTrialsClient):
-        """T049: International trial (non-US) omits state field."""
-        # Search for trials with international locations
-        # This test is challenging because we need to find a trial with non-US locations
-        # We'll use NCT:00461032 and check if any locations are international
-
-        result = await client.get_trial_locations("NCT:00461032")
+        """T049: A site without a state omits the field; a US site keeps it."""
+        # NCT00478335 has one US site and one Danish site
+        result = await client.get_trial_locations("NCT:00478335")
 
         assert isinstance(result, list)
-        if len(result) > 0:
-            # Check if any locations have state=None for non-US countries
-            for location in result:
-                if location.country not in ["United States", "Canada"]:
-                    # Non-US/Canada locations should not have state
-                    data = location.model_dump(exclude_none=True)
-                    # State should be omitted for international locations
-                    if "state" in data:
-                        # If state is present, it should only be for US/Canada
-                        assert location.country in ["United States", "Canada"]
+        by_country = {loc.country: loc.model_dump(exclude_none=True) for loc in result}
+        assert "state" not in by_country["Denmark"]
+        assert by_country["United States"]["state"]
 
     async def test_trial_with_no_facilities_empty_array(self, client: ClinicalTrialsClient):
-        """T050: Trial with no facilities returns empty array.
-
-        Note: Most trials have locations, so we may need to mock this scenario
-        or find a trial without locations. For now, we'll test that the
-        return type is always a list (even if empty).
-        """
-        # Try to find a trial that might not have locations
-        # Observational studies sometimes don't have facilities
-        result = await client.get_trial_locations("NCT:00461032")
-
-        # Result should always be a list (may be empty)
-        assert isinstance(result, list)
-        # NCT00461032 has locations, so we expect > 0
-        # But the test validates the return type
+        """T050: Trial with no facilities returns an empty list, not an error."""
+        # NCT00461032 lists no locations upstream
+        assert await client.get_trial_locations("NCT:00461032") == []
 
     async def test_invalid_nct_id_returns_unresolved_entity(self, client: ClinicalTrialsClient):
         """T051: Invalid NCT ID returns UNRESOLVED_ENTITY error."""

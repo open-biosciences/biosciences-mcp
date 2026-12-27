@@ -22,7 +22,8 @@ class TrialSearchCandidate(OmitNoneModel):
     title: str = Field(description="Official trial title")
     brief_summary: str = Field(description="Brief description of the trial")
     phase: str | None = Field(
-        default=None, description="Trial phase (PHASE1, PHASE2, PHASE3, PHASE4, NA, EARLY_PHASE1)"
+        default=None,
+        description="First listed trial phase (PHASE1, PHASE2, PHASE3, PHASE4, NA, EARLY_PHASE1)",
     )
     status: str = Field(description="Recruitment status (RECRUITING, COMPLETED, etc.)")
     conditions: list[str] = Field(default_factory=list, description="Disease/condition names")
@@ -120,7 +121,7 @@ class Trial(OmitNoneModel):
     sponsors: list[Sponsor] = Field(
         default_factory=list, description="Lead sponsor and collaborators"
     )
-    phase: str | None = Field(default=None, description="Trial phase")
+    phase: str | None = Field(default=None, description="First listed trial phase")
     status: str = Field(description="Recruitment status")
     enrollment: int | None = Field(default=None, description="Target/actual enrollment count")
 

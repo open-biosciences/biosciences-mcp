@@ -4,7 +4,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 ## Status
 
-**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 930+ tests (573 unit + 363 integration + 4 e2e, including a 175-case wire-level ADR-001 contract tier), unified gateway ready for FastMCP Cloud deployment.
+**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 930+ tests (583 unit + 363 integration + 4 e2e, including a 173-case wire-level ADR-001 contract tier), unified gateway ready for FastMCP Cloud deployment.
 
 ## What This Repo Contains
 
@@ -12,7 +12,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 - **13 async client libraries** for programmatic access to all servers (httpx-based)
 - **Pydantic v2 models** including response envelopes, cross-reference schemas, and domain entities
 - **Unified gateway server** aggregating all 12 servers behind a single endpoint (`src/biosciences_mcp/servers/gateway.py`)
-- **875+ tests** organized by pytest marker (unit, integration, e2e, contract)
+- **930+ tests** organized by pytest marker (unit, integration, e2e, contract)
 
 All servers implement the Fuzzy-to-Fact protocol (ADR-001 §3): natural language discovery followed by strict CURIE-based lookup.
 
@@ -127,7 +127,7 @@ uv run fastmcp dev src/biosciences_mcp/servers/<server>.py
 
 ```bash
 # By tier
-uv run pytest -m unit -v                              # 573 unit tests — no network
+uv run pytest -m unit -v                              # 583 unit tests — no network
 uv run pytest -m integration -v                       # 363 integration tests — live APIs
 uv run pytest -m e2e -v                               # 4 e2e tests — requires live gateway
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract — no network
