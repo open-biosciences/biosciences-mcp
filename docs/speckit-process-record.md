@@ -75,7 +75,7 @@ Legend: date = artifact header date; `✓` = artifact present, produced by the d
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-tasks` | `tasks.md`, 23 tasks | this PR | Stories 1 and 3 ship together for BioGRID |
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-implement` | BioGRID and Open Targets clients, models and tests | one PR per server | T024 and T025 were added for #42, found while implementing |
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-converge` (both branches merged) | `tasks.md` Convergence phase, 1 task appended | BioGRID PR | Slim mode loses partners and species; tracked in #43 |
-| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-specify` | `specs/017-biogrid-slim-partners/spec.md`, `checklists/requirements.md` | this PR | Mixed-gene results were found while testing aliases and added to scope, pending the owner's decision |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-specify` | `specs/017-biogrid-slim-partners/spec.md`, `checklists/requirements.md` | this PR | Mixed-gene results were found while testing aliases and added to scope; the owner approved the spec and its five decisions on 2026-12-27 |
 
 ## Discrepancies worth knowing
 

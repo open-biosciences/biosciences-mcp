@@ -32,4 +32,4 @@
 ## Notes
 
 - Tool, field and issue names appear because the tool's response is the product being specified.
-- `/speckit-clarify` was not run. Decisions 4 and 5 are open, with a recommendation each, and need the owner's answer before `/speckit-plan`.
+- `/speckit-clarify` was not run. The owner decided the open choices on 2026-12-27; see spec.md, "Owner decisions".
