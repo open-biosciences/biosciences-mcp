@@ -20,6 +20,7 @@ import re
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from biosciences_mcp.clients.base import LifeSciencesClient
 from biosciences_mcp.models.cross_references import (
@@ -46,7 +47,9 @@ DEFAULT_TIMEOUT = 30.0  # FR-034: 30 second timeout
 # Regex patterns from research.md R3
 ENSEMBL_GENE_ID_PATTERN = re.compile(r"^ENSG\d{11}$")
 # Open Targets uses multiple disease ontologies: EFO, MONDO, Orphanet, HP, DOID, OTAR
-DISEASE_ID_PATTERN = re.compile(r"^(EFO|MONDO|Orphanet|HP|DOID|OTAR)_\d+$")
+# A disease filter must look like an ontology ID (EFO_0000616, GO_0007613, NCIT_C3262).
+# Open Targets adds vocabularies over time, so none is listed here (spec 016).
+DISEASE_ID_PATTERN = re.compile(r"^[A-Za-z]+_[A-Za-z0-9]+$")
 
 # Rate limiting constants from research.md R2
 RATE_LIMIT_DELAY = 0.1  # 10 req/s = 100ms between requests
@@ -89,10 +92,10 @@ query GetTarget($ensemblId: String!) {
 """
 
 GET_ASSOCIATIONS_QUERY = """
-query GetAssociations($ensemblId: String!, $size: Int!, $index: Int!) {
+query GetAssociations($ensemblId: String!, $size: Int!, $index: Int!, $diseaseIds: [String!]) {
   target(ensemblId: $ensemblId) {
     id
-    associatedDiseases(page: {size: $size, index: $index}) {
+    associatedDiseases(page: {size: $size, index: $index}, Bs: $diseaseIds) {
       rows {
         disease {
           id
@@ -616,7 +619,9 @@ class OpenTargetsClient(LifeSciencesClient):
                 error=ErrorDetail(
                     code=ErrorCode.UNRESOLVED_ENTITY,
                     message=f"Invalid disease ID format: '{disease_id}'",
-                    recovery_hint="Disease ID must match format EFO_/MONDO_/Orphanet_/HP_/DOID_/OTAR_[digits]",
+                    recovery_hint=(
+                        "Use an ID returned by this tool, such as EFO_0000616 or MONDO_0004975."
+                    ),
                     invalid_input=disease_id,
                 )
             )
@@ -630,7 +635,12 @@ class OpenTargetsClient(LifeSciencesClient):
         # Execute GraphQL query with rate limiting
         response = await self._rate_limited_graphql(
             GET_ASSOCIATIONS_QUERY,
-            {"ensemblId": target_id, "size": page_size, "index": index},
+            {
+                "ensemblId": target_id,
+                "size": page_size,
+                "index": index,
+                "diseaseIds": [disease_id] if disease_id else None,
+            },
         )
 
         # Check if we got an error envelope from rate limiting
@@ -662,22 +672,23 @@ class OpenTargetsClient(LifeSciencesClient):
         total = assoc_data.get("count", 0)
 
         associations = []
-        for row in rows:
-            disease = row.get("disease", {})
-            disease_row_id = disease.get("id", "")
-
-            # Filter by disease_id if specified
-            if disease_id and disease_row_id != disease_id:
-                continue
-
-            association = Association(
-                target_id=target_id,
-                disease_id=disease_row_id,
-                disease_name=disease.get("name", "Unknown"),
-                score=row.get("score", 0.0),
-                evidence_count=0,  # Not available in simplified query
-                evidence_sources=[],
-            )
+        for rank, row in enumerate(rows, start=index * page_size + 1):
+            disease = row.get("disease") or {}
+            try:
+                association = Association.model_validate(
+                    {
+                        "target_id": target_id,
+                        "disease_id": disease.get("id") or "",
+                        "disease_name": disease.get("name") or "",
+                        "score": row.get("score"),
+                        "evidence_count": 0,  # Not available in simplified query
+                        "evidence_sources": [],
+                    }
+                )
+            except ValidationError as e:
+                return ErrorEnvelope.unreadable_record(
+                    "Open Targets", f"association {rank}", e, target_id
+                )
             associations.append(association)
 
         # T33: Calculate next cursor

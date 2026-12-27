@@ -57,14 +57,14 @@ None. The two clients are independent.
 
 ### Tests
 
-- [ ] T014 [US1] In `tests/unit/test_opentargets_client.py`: a page containing `GO_0050896` returns every row, in order
-- [ ] T015 [US2] In the same file: the filter is sent to Open Targets, and the total and cursor describe the filtered list; IDs such as `GO_0007613` and `NCIT_C3262` are accepted; free text and `MONDO:0004975` are rejected with the new hint
-- [ ] T016 [US4] In the same file: a row with no ID, name or score, or a score above 1, returns an `UPSTREAM_ERROR` that names the record
+- [x] T014 [US1] In `tests/unit/test_opentargets_client.py`: a page containing `GO_0050896` returns every row, in order
+- [x] T015 [US2] In the same file: the filter is sent to Open Targets, and the total and cursor describe the filtered list; IDs such as `GO_0007613` and `NCIT_C3262` are accepted; free text and `MONDO:0004975` are rejected with the new hint
+- [x] T016 [US4] In the same file: a row with no ID, name or score, or a score above 1, returns an `UPSTREAM_ERROR` that names the record
 
 ### Implementation
 
-- [ ] T017 [US1] Replace the vocabulary check with a not-blank check, and remove `DISEASE_ID_PATTERN`, in `src/biosciences_mcp/models/target.py`
-- [ ] T018 [US2] Send the filter in the query, widen the caller check, and add the unreadable-record error in `src/biosciences_mcp/clients/opentargets.py`; add one line to the `disease_id` description in `src/biosciences_mcp/servers/opentargets.py`; note the replaced rule in `specs/004-opentargets-mcp-server/data-model.md`
+- [x] T017 [US1] Replace the vocabulary check with a not-blank check, and remove `DISEASE_ID_PATTERN`, in `src/biosciences_mcp/models/target.py`
+- [x] T018 [US2] Send the filter in the query, widen the caller check, and add the unreadable-record error in `src/biosciences_mcp/clients/opentargets.py`; add one line to the `disease_id` description in `src/biosciences_mcp/servers/opentargets.py`; note the replaced rule in `specs/004-opentargets-mcp-server/data-model.md`
 
 **Checkpoint**: PR B is ready when T019 to T023 pass for Open Targets.
 

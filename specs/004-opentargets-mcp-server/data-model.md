@@ -233,7 +233,7 @@ class Association(BaseModel):
 
 **Validation Rules**:
 - `target_id` MUST match `^ENSG\d{11}$`
-- `disease_id` MUST match `^EFO_\d+$`
+- `disease_id` MUST NOT be blank; it is returned as Open Targets sends it, from any vocabulary (changed by spec 016)
 - `score` MUST be in range [0.0, 1.0]
 - `evidence_count` MUST be >= 0
 - `evidence_sources` defaults to empty list (never None)

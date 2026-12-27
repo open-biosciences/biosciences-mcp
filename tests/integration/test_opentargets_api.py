@@ -112,6 +112,30 @@ class TestOpenTargetsClientIntegration:
         assert assoc.disease_name is not None
         assert 0 <= assoc.score <= 1.0
 
+    async def test_get_associations_keeps_unfamiliar_vocabularies(self, client: OpenTargetsClient):
+        """Spec 016: APP's associations include terms outside the disease ontologies."""
+        result = await client.get_associations("ENSG00000142192", page_size=100)
+
+        assert isinstance(result, PaginationEnvelope)
+        assert len(result.items) == 100
+
+    async def test_get_associations_filter_reaches_past_the_first_page(
+        self, client: OpenTargetsClient
+    ):
+        """Spec 016: a disease is found wherever it ranks."""
+        first = await client.get_associations("ENSG00000141510", page_size=100)
+        assert isinstance(first, PaginationEnvelope)
+        second = await client.get_associations(
+            "ENSG00000141510", page_size=100, cursor=first.pagination.cursor
+        )
+        assert isinstance(second, PaginationEnvelope)
+        target = second.items[0]
+
+        found = await client.get_associations("ENSG00000141510", disease_id=target.disease_id)
+        assert isinstance(found, PaginationEnvelope)
+        assert [a.disease_id for a in found.items] == [target.disease_id]
+        assert (found.pagination.total_count, found.pagination.cursor) == (1, None)
+
     async def test_get_associations_invalid_target(self, client: OpenTargetsClient):
         """Test that invalid target ID returns error."""
         result = await client.get_associations("INVALID")
