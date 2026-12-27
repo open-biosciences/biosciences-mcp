@@ -1,4 +1,4 @@
-"""BioGRID client tests against recorded rows (spec 016; #32, #40, #42)."""
+"""BioGRID client tests against recorded rows (specs 016 and 017; #32, #40, #42, #43)."""
 
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ from fastmcp import Client
 
 from biosciences_mcp.clients.biogrid import BioGridClient
 from biosciences_mcp.models.biogrid import InteractionResult
-from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope
+from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.servers import biogrid as server
 
 pytestmark = [pytest.mark.unit, pytest.mark.biogrid]
@@ -22,21 +22,56 @@ def _recorded(gene: str) -> dict[str, dict[str, Any]]:
     return json.loads((FIXTURES / f"interactions_{gene}.json").read_text())
 
 
+STRAINS = {4932: 559292}  # BioGRID reports yeast under its strain
+
+
+def _names(row: dict[str, Any], side: str) -> tuple[set[str], set[str]]:
+    """The official name of one side of a row, and the other names BioGRID matches."""
+    other = [*(row.get(f"SYNONYMS_{side}") or "").split("|"), row.get(f"SYSTEMATIC_NAME_{side}")]
+    return {(row[f"OFFICIAL_SYMBOL_{side}"] or "").upper()}, {n.upper() for n in other if n}
+
+
 def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = None):
-    """A client whose API returns ``rows``, leaving out cross-species ones when asked to."""
+    """A client whose API selects from ``rows`` by name and species, as BioGRID does."""
 
     def api(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
-        exclude = request.url.params.get("interSpeciesExcluded") == "true"
-        kept = {
-            i: r
-            for i, r in rows.items()
-            if not (exclude and r.get("ORGANISM_A") != r.get("ORGANISM_B"))
-        }
+        params = request.url.params
+        gene, taxon = params["geneList"].upper(), int(params["taxId"])
+
+        def matches(row: dict[str, Any]) -> bool:
+            if params.get("interSpeciesExcluded") == "true":
+                if row["ORGANISM_A"] != row["ORGANISM_B"]:
+                    return False
+            for side in "AB":
+                official, other = _names(row, side)
+                names = official if params.get("searchNames") == "true" else official | other
+                if gene in names and row[f"ORGANISM_{side}"] == STRAINS.get(taxon, taxon):
+                    return True
+            return False
+
+        kept = {i: r for i, r in rows.items() if matches(r)}
+        if params["format"] == "count":
+            return httpx.Response(200, text=str(len(kept)))
         return httpx.Response(200, json=kept or [])  # BioGRID sends [] when nothing is left
 
     client = BioGridClient(api_key="test")
+    client.RATE_LIMIT = 0
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(api))
+    return client
+
+
+def _client_that_does_not_say_why(rows: dict[str, dict[str, Any]]) -> BioGridClient:
+    """A client whose API matches ``rows`` by something that the rows do not show."""
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.params["format"] == "count":
+            return httpx.Response(200, text="0")
+        official_only = request.url.params.get("searchNames") == "true"
+        return httpx.Response(200, json=[] if official_only else rows)
+
+    client = _client(rows)
     client._client = httpx.AsyncClient(transport=httpx.MockTransport(api))
     return client
 
@@ -44,6 +79,16 @@ def _client(rows: dict[str, dict[str, Any]], seen: list[httpx.Request] | None = 
 async def _interactions(rows: dict[str, dict[str, Any]], gene: str, **kwargs: Any):
     result = await _client(rows).get_interactions(gene, **kwargs)
     assert isinstance(result, InteractionResult), result
+    return result
+
+
+async def _slim(
+    rows: dict[str, dict[str, Any]], gene: str, include_interspecies: bool = False, **kwargs: Any
+) -> dict[str, Any]:
+    result = await _client(rows).get_interactions(
+        gene, include_interspecies=include_interspecies, slim=True, **kwargs
+    )
+    assert isinstance(result, dict), result
     return result
 
 
@@ -101,34 +146,184 @@ async def test_cross_reference_ignores_the_same_symbol_in_another_species() -> N
     assert result.cross_references.entrez == "7157"
 
 
-async def test_cross_reference_is_omitted_when_no_row_names_the_query_gene() -> None:
-    row = _recorded("TP53")["16305"] | {"OFFICIAL_SYMBOL_A": "OTHER"}
+async def test_cross_reference_is_omitted_when_the_source_gives_none() -> None:
+    row = _recorded("TP53")["16305"] | {"ENTREZ_GENE_A": "-"}
     result = await _interactions({"1": row}, "TP53")
     assert result.cross_references.entrez is None
 
 
+async def test_cross_reference_of_an_alias_is_the_gene_it_names() -> None:
+    result = await _interactions(_recorded("HER2"), "HER2")
+    assert result.total_count == 2
+    assert result.cross_references.entrez == "2064"
+
+
+async def test_cross_reference_survives_a_strain_level_species() -> None:
+    rows = _recorded("TP53")
+    strain = {"1": rows["16305"] | {"ORGANISM_A": 559292, "ORGANISM_B": 559292}}
+    result = await _interactions(strain, "TP53", organism=4932)
+    assert result.cross_references.entrez == "7157"
+
+
+async def test_rows_of_a_gene_that_has_the_name_as_a_synonym_are_left_out() -> None:
+    """MET is a synonym of SLTM and RNMT."""
+    result = await _interactions(_recorded("MET"), "MET")
+    assert all("MET" in (i.symbol_a, i.symbol_b) for i in result.interactions)
+    assert result.total_count == 3
+
+
+async def test_alias_of_several_genes_lists_them() -> None:
+    result = await _client(_recorded("MLL2")).get_interactions("mll2")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.AMBIGUOUS_QUERY
+    assert "KMT2D, KMT2B" in result.error.message
+    assert "KMT2D, KMT2B" in result.error.recovery_hint
+    assert result.error.invalid_input == "mll2"
+
+
+async def test_another_genes_alias_does_not_answer_for_a_gene_with_only_other_species() -> None:
+    met, human = _recorded("MET"), _recorded("TP53")["245967"]
+    only_mouse_partner = human | {"OFFICIAL_SYMBOL_B": "MET", "ENTREZ_GENE_B": "4233"}
+    rows = {"1": only_mouse_partner, "556310": met["556310"]}
+    result = await _client(rows).get_interactions("MET")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+    assert "include_interspecies=true" in result.error.recovery_hint
+
+
+async def test_name_without_a_listed_synonym_means_the_gene_in_every_row() -> None:
+    """BioGRID answers MT-CO1 with COX1 rows that do not list the name."""
+    rows = _recorded("HER2")
+    result = await _client_that_does_not_say_why(rows).get_interactions("UNLISTED")
+    assert isinstance(result, InteractionResult)
+    assert result.cross_references.entrez == "2064"
+
+
+async def test_name_that_matches_no_single_gene_is_refused() -> None:
+    rows = _recorded("HER2") | _recorded("TP53")
+    result = await _client_that_does_not_say_why(rows).get_interactions("7157")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.AMBIGUOUS_QUERY
+    assert "official symbol" in result.error.recovery_hint
+
+
 @pytest.mark.parametrize(
-    "field,value,named",
+    "query,found",
     [
-        ("OFFICIAL_SYMBOL_B", "", "symbol_b"),
-        ("OFFICIAL_SYMBOL_A", None, "symbol_a"),
-        ("EXPERIMENTAL_SYSTEM", "", "experimental_system"),
-        ("EXPERIMENTAL_SYSTEM_TYPE", None, "experimental_system_type"),
-        ("ORGANISM_A", None, "organism_a_id"),
+        ("TP53", [("TP53", 4)]),
+        ("HER2", [("ERBB2", 2)]),
+        ("MLL2", [("KMT2D", 2), ("KMT2B", 1)]),
+    ],
+)
+async def test_search_returns_official_symbols(query: str, found: list[tuple[str, int]]) -> None:
+    result = await _client(_recorded(query)).search_genes(query)
+    assert isinstance(result, PaginationEnvelope)
+    assert [(c.symbol, c.interaction_count) for c in result.items] == found
+    assert result.pagination.total_count == len(found)
+
+
+async def test_search_returns_an_unfamiliar_official_symbol_as_sent() -> None:
+    row = _recorded("HER2")["240215"] | {"OFFICIAL_SYMBOL_A": "BRCA2(IV)"}
+    result = await _client({"1": row}).search_genes("HER2")
+    assert isinstance(result, PaginationEnvelope), result
+    assert result.items[0].symbol == "BRCA2(IV)"
+
+
+async def test_slim_names_each_partner_once_whichever_side_it_is_on() -> None:
+    slim = await _slim(_recorded("MET"), "MET")
+    assert slim["partners"] == [
+        {"partner": "GRB2", "physical": {"Reconstituted Complex": 2}},
+        {"partner": "MET", "physical": {"Biochemical Activity": 1}},
+    ]
+
+
+async def test_slim_shows_species_and_type_and_adds_up() -> None:
+    slim = await _slim(_recorded("TP53"), "TP53", include_interspecies=True)
+    by_name = {p["partner"]: p for p in slim["partners"]}
+    assert by_name["BANP"] == {
+        "partner": "BANP",
+        "organism_id": 10090,
+        "physical": {"Co-localization": 1},
+    }
+    assert by_name["ATM"] == {"partner": "ATM", "genetic": {"Phenotypic Enhancement": 1}}
+    for kind in ("physical", "genetic"):
+        counted = sum(n for p in slim["partners"] for n in p.get(kind, {}).values())
+        assert counted == slim[f"{kind}_count"]
+    assert slim["total_count"] == 4
+
+
+async def test_slim_orders_ties_by_name() -> None:
+    slim = await _slim(_recorded("TP53"), "TP53")
+    assert [p["partner"] for p in slim["partners"]] == ["ATM", "CDC14A", "WWOX"]
+
+
+async def test_slim_keeps_the_same_partner_name_in_two_species_apart() -> None:
+    banp = _recorded("TP53")["245967"]
+    slim = await _slim({"1": banp, "2": banp | {"ORGANISM_A": 9606}}, "TP53", True)
+    assert [p.get("organism_id") for p in slim["partners"]] == [None, 10090]
+
+
+async def test_slim_species_is_relative_to_the_strain_the_source_reports() -> None:
+    row = _recorded("TP53")["16305"] | {"ORGANISM_A": 559292, "ORGANISM_B": 559292}
+    slim = await _slim({"1": row}, "TP53", organism=4932)
+    assert slim["partners"] == [{"partner": "WWOX", "physical": {"Two-hybrid": 1}}]
+
+
+async def test_row_limit_counts_interactions_in_slim_mode() -> None:
+    slim = await _slim(_recorded("MET"), "MET", max_results=1)
+    assert slim["partners"] == [{"partner": "GRB2", "physical": {"Reconstituted Complex": 1}}]
+    assert slim["total_count"] == 1
+
+
+async def test_slim_partners_reach_the_mcp_caller(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server, "_client", _client(_recorded("HER2")))
+    async with Client(server.mcp) as mcp_client:
+        result = await mcp_client.call_tool(
+            "get_interactions", {"gene_symbol": "HER2", "slim": True}
+        )
+    wire = json.loads(result.content[0].text)  # type: ignore[union-attr]
+    assert "interactions" not in wire
+    assert [p["partner"] for p in wire["partners"]] == ["MUC1", "SHC1"]
+
+
+@pytest.mark.parametrize(
+    "record,field,value,named",
+    [
+        ("16334", "OFFICIAL_SYMBOL_B", "", "symbol_b"),
+        ("244645", "OFFICIAL_SYMBOL_A", None, "symbol_a"),
+        ("16334", "EXPERIMENTAL_SYSTEM", "", "experimental_system"),
+        ("16334", "EXPERIMENTAL_SYSTEM_TYPE", None, "experimental_system_type"),
+        ("244645", "ORGANISM_A", None, "organism_a_id"),
     ],
 )
 async def test_unreadable_record_is_named_and_not_blamed_on_the_network(
-    field: str, value: str | None, named: str
+    record: str, field: str, value: str | None, named: str
 ) -> None:
     rows = _recorded("TP53")
-    rows["16334"][field] = value
+    rows[record][field] = value
     result = await _client(rows).get_interactions("TP53", include_interspecies=True)
     assert isinstance(result, ErrorEnvelope)
     assert result.error.code == ErrorCode.UPSTREAM_ERROR
-    assert "BioGRID interaction 16334" in result.error.message
+    assert f"BioGRID interaction {record}" in result.error.message
     assert named in result.error.message
     assert "network" not in result.error.recovery_hint.lower()
     assert result.error.invalid_input == "TP53"
+
+
+@pytest.mark.parametrize(
+    "status,code", [(429, ErrorCode.RATE_LIMITED), (503, ErrorCode.UPSTREAM_ERROR)]
+)
+async def test_failures_left_after_retries_keep_their_error(status: int, code: ErrorCode) -> None:
+    client = _client({})
+    client._client = httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(status, headers={"Retry-After": "0"})
+        )
+    )
+    for result in (await client.get_interactions("TP53"), await client.search_genes("TP53")):
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == code
+        assert "after retries" in result.error.message
 
 
 async def test_badly_formed_query_symbol_is_still_rejected() -> None:

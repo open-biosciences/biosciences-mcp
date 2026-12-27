@@ -59,10 +59,9 @@ inputs:
     default: false
     description: |
       Token budgeting parameter (Constitution Principle IV).
-      When true, returns minimal interaction fields (~15 tokens/interaction):
-        - symbol_b, experimental_system_type only per interaction
-        - Omits: biogrid_interaction_id, symbol_a, experimental_system,
-          pubmed_id, throughput, organism IDs, entrez IDs, cross_references
+      When true, returns one entry per partner under `partners` (spec 017):
+        - partner, organism_id if different, counts by method under physical and genetic
+        - Omits: biogrid_interaction_id, pubmed_id, throughput, entrez IDs, cross_references
       When false (default), returns full records (~100 tokens/interaction).
 
 output:
@@ -89,6 +88,12 @@ output:
     total_count: 500
 
 errors:
+  AMBIGUOUS_QUERY:
+    message: "{gene_symbol} is a synonym of several genes: {genes}"
+    recovery_hint: "Call again with one of these official symbols: {genes}."
+    trigger: The name is no gene's official symbol and is a synonym of several (spec 017)
+    example_invalid_input: "MLL2"
+
   ENTITY_NOT_FOUND:
     http_status: 404
     message: "No interactions found for gene symbol: {gene_symbol}"

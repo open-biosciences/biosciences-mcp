@@ -42,6 +42,7 @@ async def search_genes(
 
     Args:
         query: Gene symbol to search (e.g., "TP53", "brca1")
+            An alias returns the official symbol of each gene it names: "HER2" gives ERBB2.
         organism: NCBI Taxonomy ID (default: 9606 for Homo sapiens)
             The count includes interactions with other species, which
             get_interactions leaves out by default.
@@ -81,24 +82,28 @@ async def get_interactions(
 
     Args:
         gene_symbol: Validated gene symbol (uppercase, e.g., "TP53")
+            Only this gene's interactions are returned, even if other genes have the
+            name as a synonym. An alias works if it names one gene.
         organism: NCBI Taxonomy ID (default: 9606 for Homo sapiens)
         max_results: Max interactions to return (default/max: 10000)
+            This counts interactions, not partners, so a low limit makes slim counts partial.
         include_interspecies: Include interspecies interactions (default: False)
             Set to True for viral genes: most of their interactions are with host proteins.
-        slim: Token budgeting (Constitution Principle IV). When True, returns
-            minimal fields (~15 tokens/interaction): symbol_b and
-            experimental_system_type only, plus counts. Default: False.
+        slim: Token budgeting (Constitution Principle IV). When True, returns one entry
+            per partner, most interactions first: partner, organism_id if it is another
+            species, and counts by method under physical and genetic. Default: False.
 
     Returns:
         InteractionResult (full), slim dict, or ErrorEnvelope on error
 
     Examples:
         >>> get_interactions("TP53")  # Full interaction records
-        >>> get_interactions("TP53", slim=True)  # Minimal fields for token budgeting
+        >>> get_interactions("TP53", slim=True)  # One entry per partner
         >>> get_interactions("MDM2", max_results=100)  # Limit results
 
     Error Codes:
         - AMBIGUOUS_QUERY: Invalid gene symbol format
+          or an alias of several genes; the error lists them
         - ENTITY_NOT_FOUND: No interactions found for gene
         - UPSTREAM_ERROR: BioGRID API error (invalid key, timeout, etc.)
         - RATE_LIMITED: Rate limit exceeded (2 req/sec)
@@ -106,7 +111,7 @@ async def get_interactions(
     Note:
         Full mode includes experimental_system (e.g., "Affinity Capture-Western"),
         experimental_system_type ("physical" or "genetic"), PubMed ID, and throughput.
-        Slim mode returns only symbol_b and experimental_system_type per interaction.
+        Slim mode omits PubMed IDs and throughput; use full mode for evidence details.
     """
     client = get_client()
     return await client.get_interactions(

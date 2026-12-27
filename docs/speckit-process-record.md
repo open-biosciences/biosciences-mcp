@@ -77,6 +77,8 @@ Legend: date = artifact header date; `✓` = artifact present, produced by the d
 | 2026-12-27 | 016 keep-upstream-records | `/speckit-converge` (both branches merged) | `tasks.md` Convergence phase, 1 task appended | BioGRID PR | Slim mode loses partners and species; tracked in #43 |
 | 2026-12-27 | 017 biogrid-slim-partners | `/speckit-specify` | `specs/017-biogrid-slim-partners/spec.md`, `checklists/requirements.md` | this PR | Mixed-gene results were found while testing aliases and added to scope; the owner approved the spec and its five decisions on 2026-12-27 |
 | 2026-12-27 | 017 biogrid-slim-partners | `/speckit-plan`, `/speckit-tasks` | `plan.md`, `research.md`, `data-model.md`, `contracts/tools.md`, `quickstart.md`, `tasks.md` (14 tasks) | this PR | `/speckit-clarify` not run. FR-011 reworded: search returns the official symbol for an alias |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-implement` | BioGRID client, model, tool descriptions, tests and spec 007 | this PR | Tests written first: 15 failed on the old code |
+| 2026-12-27 | 017 biogrid-slim-partners | `/speckit-converge` | No tasks appended | this PR | All requirements met. A missing test for a name that matches no single gene was found and added |
 
 ## Discrepancies worth knowing
 

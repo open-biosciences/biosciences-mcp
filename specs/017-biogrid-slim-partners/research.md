@@ -14,6 +14,8 @@ Tokens for the list of interactions, human only:
 
 **Decision**: group by partner. **Rejected**: one entry per interaction, which costs about twice as much and answers the same question less directly.
 
+For genes with few interactions per partner the grouped list can be larger than today's: APP goes from 33,765 to 39,565 tokens and TYMS from 1,426 to 1,771. Of 19 genes measured after the change, 17 shrank.
+
 ## R2. Names that belong to several genes
 
 By default BioGRID matches official symbols, synonyms and systematic names.
