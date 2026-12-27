@@ -37,7 +37,7 @@ Open Targets accepts `associatedDiseases(Bs: [...])`:
 
 ## R4. Checking the disease ID a caller supplies
 
-**Decision**: `^[A-Za-z]+_[A-Za-z0-9]+$`. It accepts all 5,781 distinct IDs pulled for four genes, and rejects `neoplasm`, `breast cancer`, `Alzheimer's` and `MONDO:0004975`. This keeps the Fuzzy-to-Fact rule: free text is still refused.
+**Decision**: `^(?:[A-Z]+|Orphanet)_[A-Za-z]*\d[A-Za-z0-9]*$`. It accepts all 46,288 IDs in the Open Targets disease dataset, and rejects `neoplasm`, `breast cancer`, `breast_cancer`, `Alzheimer's`, `mondo_0004975` and `MONDO:0004975`. (Tightened in review: the first version, `^[A-Za-z]+_[A-Za-z0-9]+$`, accepted `breast_cancer`.) This keeps the Fuzzy-to-Fact rule: free text is still refused.
 
 **Rejected**: no check (free text would return an empty list, which reads as "no association").
 

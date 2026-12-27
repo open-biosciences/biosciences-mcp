@@ -103,7 +103,8 @@ class TestAssociations:
         assert (result.pagination.total_count, result.pagination.cursor) == (0, None)
 
     @pytest.mark.parametrize(
-        "disease_id", ["GO_0007613", "NCIT_C3262", "MP_0001914", "EFO_0000616"]
+        "disease_id",
+        ["GO_0007613", "NCIT_C3262", "MP_0001914", "EFO_0000616", "Orphanet_586", "OBA_VT0001253"],
     )
     async def test_ids_the_tool_returns_are_accepted_as_filters(self, disease_id):
         result = await _client(_recorded("TP53_filtered")).get_associations(
@@ -111,7 +112,27 @@ class TestAssociations:
         )
         assert isinstance(result, PaginationEnvelope)
 
-    @pytest.mark.parametrize("text", ["breast cancer", "neoplasm", "Alzheimer's", "MONDO:0004975"])
+    async def test_filter_ignores_a_cursor_from_an_unfiltered_call(self):
+        """The filtered list has one page, so a later page would hide the match."""
+        sent: list[dict[str, Any]] = []
+        client = _client(_recorded("TP53_filtered"), sent)
+        await client.get_associations(
+            TP53, disease_id="MONDO_0002561", cursor=client._encode_cursor(1, 50)
+        )
+        assert sent[0]["variables"]["index"] == 0
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "breast cancer",
+            "neoplasm",
+            "Alzheimer's",
+            "MONDO:0004975",
+            "breast_cancer",
+            "heart_attack",
+            "mondo_0004975",
+        ],
+    )
     async def test_free_text_filters_are_still_rejected(self, text):
         sent: list[dict[str, Any]] = []
         result = await _client(_recorded("TP53_filtered"), sent).get_associations(

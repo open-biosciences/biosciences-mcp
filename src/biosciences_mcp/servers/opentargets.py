@@ -95,6 +95,7 @@ async def get_associations(
         disease_id: Optional EFO disease ID to filter associations.
                     Any disease_id this tool returns is accepted, such as MONDO_0004975.
         cursor: Opaque cursor for pagination.
+                Ignored when disease_id is given, because the result is a single page.
         page_size: Number of results per page (1-100, default 50).
 
     Returns:

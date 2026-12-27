@@ -489,7 +489,7 @@ def check_api_available():
 | HGNC | 14 | 7 | 21 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
 | ChEMBL | 42 | 20 | 62 | ✅ |
-| Open Targets | 26 | 11 | 37 | ✅ |
+| Open Targets | 32 | 11 | 43 | ✅ |
 | STRING | 0 | 11 | 11 | ✅ |
 | BioGRID | 0 | 11 | 11 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |

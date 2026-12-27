@@ -46,10 +46,10 @@ DEFAULT_TIMEOUT = 30.0  # FR-034: 30 second timeout
 
 # Regex patterns from research.md R3
 ENSEMBL_GENE_ID_PATTERN = re.compile(r"^ENSG\d{11}$")
-# Open Targets uses multiple disease ontologies: EFO, MONDO, Orphanet, HP, DOID, OTAR
 # A disease filter must look like an ontology ID (EFO_0000616, GO_0007613, NCIT_C3262).
-# Open Targets adds vocabularies over time, so none is listed here (spec 016).
-DISEASE_ID_PATTERN = re.compile(r"^[A-Za-z]+_[A-Za-z0-9]+$")
+# Open Targets adds vocabularies over time, so they are not listed (spec 016). Every ID has
+# a digit and an upper-case prefix, except Orphanet; names such as breast_cancer do not.
+DISEASE_ID_PATTERN = re.compile(r"^(?:[A-Z]+|Orphanet)_[A-Za-z]*\d[A-Za-z0-9]*$")
 
 # Rate limiting constants from research.md R2
 RATE_LIMIT_DELAY = 0.1  # 10 req/s = 100ms between requests
@@ -601,8 +601,8 @@ class OpenTargetsClient(LifeSciencesClient):
 
         Args:
             target_id: Ensembl gene ID.
-            disease_id: Optional EFO disease ID to filter.
-            cursor: Pagination cursor.
+            disease_id: Optional disease ID to filter, from any vocabulary.
+            cursor: Pagination cursor. Ignored with disease_id, which gives one page.
             page_size: Results per page (1-100).
 
         Returns:
@@ -630,7 +630,7 @@ class OpenTargetsClient(LifeSciencesClient):
         page_size = max(1, min(100, page_size))
 
         # Decode cursor for pagination
-        index, _ = self._decode_cursor(cursor)
+        index, _ = self._decode_cursor(None if disease_id else cursor)
 
         # Execute GraphQL query with rate limiting
         response = await self._rate_limited_graphql(

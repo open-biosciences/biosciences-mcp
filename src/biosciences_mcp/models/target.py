@@ -19,7 +19,6 @@ from biosciences_mcp.models.cross_references import CrossReferences
 
 # Regex patterns for ID validation (from research.md R3)
 ENSEMBL_GENE_ID_PATTERN = re.compile(r"^ENSG\d{11}$")
-# Open Targets uses multiple disease ontologies: EFO, MONDO, Orphanet, HP, DOID, OTAR
 
 
 class TargetSearchCandidate(OmitNoneModel):

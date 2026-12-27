@@ -452,4 +452,4 @@ T001 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T017 →
 
 > Note (2026-09-03, after baseline converge): T053 is closed by PR #10 (`_normalize_curie` delegates to `normalize_xref`; unit tests added in tests/unit/test_opentargets_client.py).
 
-> Note (2026-12-27): spec 016 closed T055 and T067, and T062 for associations only. T062 stays open for `search_targets` and `get_target`.
+> Note (2026-12-27): spec 016 closed T055 and T067, and the unreadable-row part of T062 for associations. T062 stays open for `search_targets`, `get_target` and null payloads such as `{"data": null}`.

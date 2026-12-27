@@ -12,8 +12,8 @@
       },
       "disease_id": {
         "type": ["string", "null"],
-        "description": "Optional EFO disease ID to filter associations (e.g., 'EFO_0000616' for neoplasm). If provided, returns only the association for that specific disease.",
-        "pattern": "^EFO_\\d+$",
+        "description": "Optional disease ID to filter associations, from any vocabulary Open Targets uses (e.g., 'EFO_0000616' for neoplasm). If provided, returns only the association for that specific disease.",
+        "pattern": "^(?:[A-Z]+|Orphanet)_[A-Za-z]*\\d[A-Za-z0-9]*$",
         "default": null,
         "examples": ["EFO_0000616", "EFO_0000311"]
       },
@@ -50,8 +50,8 @@
                 },
                 "disease_id": {
                   "type": "string",
-                  "pattern": "^EFO_\\d+$",
-                  "description": "EFO disease ID"
+                  "minLength": 1,
+                  "description": "Disease, trait or process ID as Open Targets sends it"
                 },
                 "disease_name": {
                   "type": "string",
@@ -98,7 +98,7 @@
     {
       "code": "UNRESOLVED_ENTITY",
       "condition": "Target ID or disease ID format invalid",
-      "recovery_hint": "Target ID must match ENSG[11 digits]. Disease ID must match EFO_[digits]. Use search_targets to find valid target IDs."
+      "recovery_hint": "Target ID must match ENSG[11 digits]. Disease ID must be one this tool returns, such as EFO_0000616 or MONDO_0004975. Use search_targets to find valid target IDs."
     },
     {
       "code": "ENTITY_NOT_FOUND",
