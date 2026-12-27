@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, awaiting owner approval
+**Status**: Approved by the owner on 2026-12-27
 
 **Input**: User description: "Fix #32 and #33: one unexpected BioGRID or Open Targets record fails the whole lookup. Keep every valid record, and never drop data silently." Extended during specification with #39 and #40, which make the same two tools give wrong answers.
 

@@ -4,15 +4,15 @@
 
 **Input**: Feature specification from `/specs/016-keep-upstream-records/spec.md`
 
-**Gate**: no implementation starts until the owner approves this plan (Constitution V).
+**Gate**: approved by the owner on 2026-12-27, with the three proposed decisions below (Constitution V).
 
 ## Summary
 
 Two tools reject or misreport real data. The fix stops checking the format of values that come from the source, keeps checking what callers send, reads the organism fields BioGRID actually sends, and lets each source do its own filtering. No tool name, parameter or response field changes.
 
-## Decisions for the owner
+## Owner decisions
 
-| # | Proposed | Alternative | Why |
+| # | Decided | Alternative | Why |
 |---|---|---|---|
 | 1 | Return unfamiliar records as sent | Skip them and list them in a new field | They are real findings. A new field would change an envelope that ADR-001 §8 fixes |
 | 2 | An unreadable record fails the lookup with a clear error | Return the rest and note the gap | None seen in 42,626 records. Returning part of the data needs the new field from row 1 |
@@ -124,7 +124,7 @@ specs/016-keep-upstream-records/
 ├── quickstart.md
 ├── contracts/tools.md
 ├── checklists/requirements.md
-└── tasks.md             # /speckit-tasks, after approval
+└── tasks.md
 ```
 
 ### Source Code (repository root)

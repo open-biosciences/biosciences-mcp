@@ -32,4 +32,4 @@
 ## Notes
 
 - Tool and issue names appear because the tools are the product being specified.
-- `/speckit-clarify` was not run. The choices the owner should confirm are listed in plan.md, "Decisions for the owner".
+- `/speckit-clarify` was not run. The owner confirmed the three open choices on 2026-12-27; see plan.md, "Owner decisions".
