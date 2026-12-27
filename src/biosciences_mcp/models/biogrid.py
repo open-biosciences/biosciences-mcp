@@ -5,7 +5,7 @@ ADR-001 Agentic Biolink schema and Constitution Principle III (Schema Determinis
 
 Token Budget:
 - Full mode: ~100 tokens/interaction (all fields)
-- Slim mode: ~15 tokens/interaction (symbol_b + experimental_system_type only)
+- Slim mode: one entry per partner, with evidence counts (spec 017)
 """
 
 import re
@@ -158,8 +158,11 @@ class InteractionResult(OmitNoneModel):
             entry |= {kind: dict(m.most_common()) for kind, m in evidence[partner].items() if m}
             partners.append(entry)
 
+        # An alias would otherwise look like a different gene from its own partner entry
+        resolved = {} if gene.symbol == self.query_gene else {"official_symbol": gene.symbol}
         return {
             "query_gene": self.query_gene,
+            **resolved,
             "partners": partners,
             "physical_count": self.physical_count,
             "genetic_count": self.genetic_count,

@@ -9,15 +9,18 @@ Names, parameters and full-mode fields are unchanged.
 | `slim=true` | One entry per interaction: `symbol_b` and type | One entry per partner: see [data-model.md](../data-model.md) |
 | `MET` | 862 rows, 301 without MET | 561 rows, all with MET |
 | `HER2` | 1,193 rows, no cross-reference | Same rows, `entrez` 2064 |
-| `MLL2` | Rows of two genes, mixed | `AMBIGUOUS_QUERY`, below |
+| `HER2`, `slim=true` | No sign that it is ERBB2 | `official_symbol` is `ERBB2` |
+| `MLL2` | Rows of two genes, mixed | `UNRESOLVED_ENTITY`, below |
+| `MT-CO1` | COX1's rows, no cross-reference | `UNRESOLVED_ENTITY`; the hint explains how to find `COX1` |
+| `7157` (an Entrez ID) | 5,998 rows, 10 without TP53 | `UNRESOLVED_ENTITY` |
 
 ```json
 {
   "success": false,
   "error": {
-    "code": "AMBIGUOUS_QUERY",
+    "code": "UNRESOLVED_ENTITY",
     "message": "MLL2 is a synonym of several genes: KMT2D, KMT2B",
-    "recovery_hint": "Call again with one of these official symbols: KMT2D, KMT2B.",
+    "recovery_hint": "Compare them with search_genes, then call again with one: KMT2D, KMT2B.",
     "invalid_input": "MLL2"
   }
 }

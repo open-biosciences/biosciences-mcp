@@ -174,9 +174,14 @@ mouse_result = await client.call_tool("get_interactions", {
 })
 
 # Compare conserved interactions
-human_partners = {i["symbol_b"] for i in human_result["interactions"]}
-mouse_partners = {i["symbol_b"] for i in mouse_result["interactions"]}
-conserved = human_partners & mouse_partners
+# (the queried gene can be on either side of an interaction; mouse Tp53 is TRP53 in BioGRID)
+def partners(result, symbol):
+    return {
+        i["symbol_b"] if i["symbol_a"] == symbol else i["symbol_a"]
+        for i in result["interactions"]
+    }
+
+conserved = partners(human_result, "TP53") & partners(mouse_result, "TRP53")
 
 print(f"Conserved interactions: {conserved}")
 # {'MDM2', 'ATM', 'BRCA1', ...}

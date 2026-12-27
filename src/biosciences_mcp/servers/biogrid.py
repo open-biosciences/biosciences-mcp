@@ -83,7 +83,8 @@ async def get_interactions(
     Args:
         gene_symbol: Validated gene symbol (uppercase, e.g., "TP53")
             Only this gene's interactions are returned, even if other genes have the
-            name as a synonym. An alias works if it names one gene.
+            name as a synonym. An alias works if it names one gene; slim mode then
+            shows that gene as official_symbol.
         organism: NCBI Taxonomy ID (default: 9606 for Homo sapiens)
         max_results: Max interactions to return (default/max: 10000)
             This counts interactions, not partners, so a low limit makes slim counts partial.
@@ -103,7 +104,8 @@ async def get_interactions(
 
     Error Codes:
         - AMBIGUOUS_QUERY: Invalid gene symbol format
-          or an alias of several genes; the error lists them
+        - UNRESOLVED_ENTITY: An alias of several genes (the error lists them), or a name
+          that BioGRID does not explain
         - ENTITY_NOT_FOUND: No interactions found for gene
         - UPSTREAM_ERROR: BioGRID API error (invalid key, timeout, etc.)
         - RATE_LIMITED: Rate limit exceeded (2 req/sec)

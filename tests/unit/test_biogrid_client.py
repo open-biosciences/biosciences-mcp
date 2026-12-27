@@ -175,7 +175,7 @@ async def test_rows_of_a_gene_that_has_the_name_as_a_synonym_are_left_out() -> N
 async def test_alias_of_several_genes_lists_them() -> None:
     result = await _client(_recorded("MLL2")).get_interactions("mll2")
     assert isinstance(result, ErrorEnvelope)
-    assert result.error.code == ErrorCode.AMBIGUOUS_QUERY
+    assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
     assert "KMT2D, KMT2B" in result.error.message
     assert "KMT2D, KMT2B" in result.error.recovery_hint
     assert result.error.invalid_input == "mll2"
@@ -191,20 +191,44 @@ async def test_another_genes_alias_does_not_answer_for_a_gene_with_only_other_sp
     assert "include_interspecies=true" in result.error.recovery_hint
 
 
-async def test_name_without_a_listed_synonym_means_the_gene_in_every_row() -> None:
-    """BioGRID answers MT-CO1 with COX1 rows that do not list the name."""
-    rows = _recorded("HER2")
-    result = await _client_that_does_not_say_why(rows).get_interactions("UNLISTED")
-    assert isinstance(result, InteractionResult)
-    assert result.cross_references.entrez == "2064"
+@pytest.mark.parametrize("slim", [False, True])
+async def test_name_that_the_rows_do_not_explain_is_refused(slim: bool) -> None:
+    """ERBB2 is in every row, but that does not show that the name means ERBB2.
 
-
-async def test_name_that_matches_no_single_gene_is_refused() -> None:
-    rows = _recorded("HER2") | _recorded("TP53")
-    result = await _client_that_does_not_say_why(rows).get_interactions("7157")
+    BioGRID answers mouse MT-ND6 with rows that all contain ND5.
+    """
+    client = _client_that_does_not_say_why(_recorded("HER2"))
+    result = await client.get_interactions("UNLISTED", slim=slim)
     assert isinstance(result, ErrorEnvelope)
-    assert result.error.code == ErrorCode.AMBIGUOUS_QUERY
-    assert "official symbol" in result.error.recovery_hint
+    assert result.error.code == ErrorCode.UNRESOLVED_ENTITY
+    assert "ERBB2" not in result.error.message + (result.error.recovery_hint or "")
+    assert "entrez" in (result.error.recovery_hint or "")
+
+
+async def test_search_does_not_guess_a_name_that_the_rows_do_not_explain() -> None:
+    result = await _client_that_does_not_say_why(_recorded("HER2")).search_genes("UNLISTED")
+    assert isinstance(result, ErrorEnvelope)
+    assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+    assert "entrez" in (result.error.recovery_hint or "")
+
+
+async def test_alias_is_not_answered_by_a_gene_of_that_name_in_another_species() -> None:
+    """KIF4 is an alias of human KIF4A, which has one row with mouse Kif4."""
+    client = _client(_recorded("KIF4"))
+    search = await client.search_genes("KIF4")
+    assert isinstance(search, PaginationEnvelope)
+    assert [(c.symbol, c.interaction_count) for c in search.items] == [("KIF4A", 3)]
+
+    result = await client.get_interactions("KIF4", include_interspecies=True)
+    assert isinstance(result, InteractionResult)
+    assert result.cross_references.entrez == "24137"
+
+    slim = await _slim(_recorded("KIF4"), "KIF4", include_interspecies=True)
+    assert [(p["partner"], p.get("organism_id")) for p in slim["partners"]] == [
+        ("DNPEP", None),
+        ("HMG20B", None),
+        ("KIF4", 10090),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -255,6 +279,7 @@ async def test_slim_shows_species_and_type_and_adds_up() -> None:
 async def test_slim_orders_ties_by_name() -> None:
     slim = await _slim(_recorded("TP53"), "TP53")
     assert [p["partner"] for p in slim["partners"]] == ["ATM", "CDC14A", "WWOX"]
+    assert "official_symbol" not in slim  # Only shown when it differs from the query
 
 
 async def test_slim_keeps_the_same_partner_name_in_two_species_apart() -> None:
@@ -283,6 +308,7 @@ async def test_slim_partners_reach_the_mcp_caller(monkeypatch: pytest.MonkeyPatc
         )
     wire = json.loads(result.content[0].text)  # type: ignore[union-attr]
     assert "interactions" not in wire
+    assert (wire["query_gene"], wire["official_symbol"]) == ("HER2", "ERBB2")
     assert [p["partner"] for p in wire["partners"]] == ["MUC1", "SHC1"]
 
 

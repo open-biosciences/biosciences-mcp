@@ -82,9 +82,9 @@ SERVERS: dict[str, ServerSpec] = {
     ),
     "biogrid": ServerSpec(
         "biogrid",
-        # BioGRID's strict identifier is the validated gene symbol itself, so
-        # there is no raw-string counterexample.
-        (StrictCase("get_interactions", "gene_symbol", "TP53", None, extra={"max_results": 2}),),
+        # BioGRID's strict identifier is the gene symbol itself. MLL2 is a symbol-like
+        # name that needs resolving, because it is an alias of two genes.
+        (StrictCase("get_interactions", "gene_symbol", "TP53", "MLL2", extra={"max_results": 2}),),
         (ListCase("search_genes", {"query": "TP53"}),),
         requires_env="BIOGRID_API_KEY",
     ),

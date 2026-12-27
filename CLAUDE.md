@@ -14,7 +14,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | Open Targets | v0.1.0 | 43 | ✅ Complete |
 | DrugBank | v0.1.0 | 33 | ⛔ Blocked (API key required) |
 | STRING | v0.1.0 | 11 | ✅ Complete |
-| BioGRID | v0.1.0 | 55 | ✅ Complete |
+| BioGRID | v0.1.0 | 57 | ✅ Complete |
 | Ensembl | v0.1.0 | 86 | ✅ Complete |
 | Entrez | v0.1.0 | 58 | ✅ Complete |
 | PubChem | v0.1.0 | 85 | ✅ Complete |
@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 930+ tests (657 unit + 369 integration + 4 e2e; the `contract` marker selects the 173-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 930+ tests (659 unit + 370 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,11 +78,11 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (657 tests, no network)
-uv run pytest -m integration -v                       # Integration tests (369 tests)
+uv run pytest -m unit -v                              # Unit tests (659 tests, no network)
+uv run pytest -m integration -v                       # Integration tests (370 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
-uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (69, network)
+uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (70, network)
 uv run pytest -m "not integration" -v                 # Fast local dev
 uv run pytest -m "unit and clinicaltrials" -v         # API-specific unit tests
 uv run pytest -m "integration and chembl" -v          # API-specific integration tests

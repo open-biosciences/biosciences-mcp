@@ -30,6 +30,12 @@ from biosciences_mcp.models.envelopes import (
     PaginationEnvelope,
 )
 
+# BioGRID uses NCBI Gene symbols, which can differ from HGNC's: MT-CO1 is COX1.
+NCBI_SYMBOL_HINT = (
+    "BioGRID uses NCBI Gene symbols, so MT-CO1 is COX1. Find this gene's symbol with "
+    "entrez search_genes, then call again with it."
+)
+
 
 def _safe_int(value: str | int | None) -> int | None:
     """Safely convert value to int, treating '-' and empty strings as None."""
@@ -185,33 +191,36 @@ class BioGridClient(LifeSciencesClient):
     ) -> list[tuple[Gene, int]]:
         """Find the genes a name refers to, with their number of rows, largest first.
 
-        An official symbol wins over a synonym. If no row lists the name at all, it is the
-        gene that every row has in common.
+        An official symbol wins over a synonym. Nothing is found if no row lists the name:
+        a gene that is in every row is not proof, as it can be a partner of the real one.
         """
         official: Counter[Gene] = Counter()
         synonym: Counter[Gene] = Counter()
-        present: Counter[Gene] = Counter()
+        taxa: set[int] = set()
         for row in rows:
-            genes: dict[Gene, bool] = {}
+            listed: dict[Gene, bool] = {}
             for side in "AB":
                 taxon = _safe_int(row.get(f"ORGANISM_{side}"))
-                name = (row.get(f"OFFICIAL_SYMBOL_{side}") or "").upper()
-                if taxon is None or not name:
+                if taxon is None:
                     continue
+                taxa.add(taxon)
                 other = [*(row.get(f"SYNONYMS_{side}") or "").split("|")]
                 other.append(row.get(f"SYSTEMATIC_NAME_{side}") or "")
-                genes[Gene(name, taxon)] = symbol in {n.upper() for n in other}
-            present.update(genes.keys())
-            official.update(g for g in genes if g.symbol == symbol)
-            synonym.update(g for g, listed in genes.items() if listed)
+                gene = Gene((row.get(f"OFFICIAL_SYMBOL_{side}") or "").upper(), taxon)
+                listed[gene] = symbol in {name.upper() for name in other}
+            official.update(g for g in listed if g.symbol == symbol)
+            synonym.update(g for g, is_listed in listed.items() if is_listed)
 
-        everywhere = Counter({g: n for g, n in present.items() if n == len(rows)})
-        found = official or synonym or everywhere
+        # Another species can have a gene of this name, so look in the requested one first.
+        # It can be absent: BioGRID reports yeast (4932) under its strain (559292).
+        if organism in taxa:
+            for matches in (official, synonym):
+                for gene in [g for g in matches if g.organism_id != organism]:
+                    del matches[gene]
+        found = official or synonym
         if not found:
             return []
-        # BioGRID can report a strain (559292) for the species that was asked for (4932).
-        taxa = {g.organism_id for g in found}
-        home = organism if organism in taxa else found.most_common(1)[0][0].organism_id
+        home = found.most_common(1)[0][0].organism_id
         return sorted(
             ((g, n) for g, n in found.items() if g.organism_id == home),
             key=lambda item: (-item[1], item[0].symbol),
@@ -268,6 +277,7 @@ class BioGridClient(LifeSciencesClient):
             # format=count returns a single integer as text
             count = int(response.text.strip())
             found = [(symbol, count)] if count else []
+            hint = "Verify gene symbol is correct. Use HGNC search_genes for official symbol resolution."
 
             if not found:  # The name may be an alias, of one gene or several
                 response = await self._query(
@@ -275,13 +285,15 @@ class BioGridClient(LifeSciencesClient):
                 )
                 rows = list((response.json() or {}).values())
                 found = [(g.symbol, n) for g, n in self._find_genes(symbol, organism, rows)]
+                if rows:
+                    hint = NCBI_SYMBOL_HINT
 
             if not found:
                 return ErrorEnvelope(
                     error=ErrorDetail(
                         code=ErrorCode.ENTITY_NOT_FOUND,
                         message=f"Gene not found in BioGRID: {symbol}",
-                        recovery_hint="Verify gene symbol is correct. Use HGNC search_genes for official symbol resolution.",
+                        recovery_hint=hint,
                         invalid_input=query,
                     )
                 )
@@ -372,13 +384,13 @@ class BioGridClient(LifeSciencesClient):
         if genes:
             names = ", ".join(genes)
             message = f"{symbol} is a synonym of several genes: {names}"
-            hint = f"Call again with one of these official symbols: {names}."
+            hint = f"Compare them with search_genes, then call again with one: {names}."
         else:
-            message = f"{symbol} does not identify a single gene"
-            hint = "Use the gene's official symbol. search_genes accepts symbols and aliases."
+            message = f"BioGRID has rows for {symbol}, but they do not show which gene it is"
+            hint = NCBI_SYMBOL_HINT
         return ErrorEnvelope(
             error=ErrorDetail(
-                code=ErrorCode.AMBIGUOUS_QUERY,
+                code=ErrorCode.UNRESOLVED_ENTITY,
                 message=message,
                 recovery_hint=hint,
                 invalid_input=invalid_input,

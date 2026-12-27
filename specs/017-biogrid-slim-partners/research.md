@@ -44,11 +44,16 @@ Spec 007 says `searchNames` also matches synonyms. It does not: `HER2` gives 0 r
 | `MLL2` | KMT2D, KMT2B |
 | `P21` | CDKN1A, TCEAL1, NSG1, H3F3AP6 |
 | `P40` | MAPK1, RPSA, PSMD7, EBNA1BP2 and others |
-| `MT-CO1` | None, but COX1 is in every row |
+| `MT-CO1` | None. COX1 is in every row |
+| Mouse `MT-ND6` | None. ND5 is in every row, but the gene is ND6 |
 | `7157` | None, and no gene is in every row |
 
 **Decision**: one gene is used; several give an error that lists them. **Rejected**: picking the gene with the most interactions. It would usually be right for `P21` and is a coin toss for `P40`.
 
+A name that no row lists is refused. **Rejected in review**: taking the gene in every row, which returned ND5's ID for mouse `MT-ND6`. BioGRID uses NCBI Gene symbols, so the error points to Entrez search. HGNC would not help: its own symbol is `MT-CO1`.
+
 ## R4. Species of the queried gene
 
 BioGRID applies `taxId` to the queried gene. In 40,614 recorded rows, no row had only another species' version of it. Yeast is reported as strain 559292 for either 559292 or 4932, so the client compares partners with the species BioGRID reports.
+
+A partner from another species can officially have the queried alias as its name. Human KIF4A has the alias KIF4 and one interaction with mouse `Kif4`. The requested species is therefore checked first, and another one is used only if the requested one is in no row.

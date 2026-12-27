@@ -293,7 +293,7 @@ class TestBioGridClientIntegration:
 
         mll2 = await client.get_interactions("MLL2")
         assert isinstance(mll2, ErrorEnvelope)
-        assert mll2.error.code.value == "AMBIGUOUS_QUERY"
+        assert mll2.error.code.value == "UNRESOLVED_ENTITY"
         assert "KMT2D, KMT2B" in mll2.error.message
 
     async def test_alias_resolves_to_its_gene(self, client: BioGridClient):

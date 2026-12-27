@@ -78,7 +78,8 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 
 ### Edge Cases
 
-- BioGRID matches a name that is neither the symbol nor a listed synonym, as with `MT-CO1` (COX1): the queried gene is the one present in every row. If there is no such gene, the result is the same kind of error as for a shared alias.
+- BioGRID matches a name that its rows do not list, as with `MT-CO1` (COX1): the tool returns an error that says where to find BioGRID's symbol. *(Changed in review: the first version took the gene present in every row, which gave ND5 for mouse `MT-ND6`.)*
+- Another species has a gene officially named like the alias, as with mouse `Kif4` for the alias of human KIF4A: only the requested species counts.
 - The row limit cuts the list: counts cover only the interactions returned, and the tool description says so.
 - Partners with the same name in two species: two entries.
 - A gene has no interactions, or only cross-species ones: unchanged from spec 016.
@@ -93,11 +94,13 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 - **FR-004**: Entries MUST be ordered by number of interactions, highest first, with ties in name order.
 - **FR-005**: The slim list MUST be called `partners`, not `interactions`, so a caller that expects the old format fails visibly.
 - **FR-006**: If the queried name is a gene's official symbol in the requested species, the tool MUST return only that gene's interactions, in both modes. *(Decision 4)*
-- **FR-007**: If the queried name is not an official symbol and belongs to several genes, the tool MUST return the standard "ambiguous" error, listing the official symbols to choose from. *(Decision 5)*
+- **FR-007**: If the queried name is not an official symbol and belongs to several genes, the tool MUST return the standard "unresolved" error, listing the official symbols to choose from. *(Decision 5; ADR-001 §3 sets the code)*
 - **FR-008**: The full-mode cross-reference MUST be the ID of the queried gene, including when the query is an alias. It MUST be omitted if BioGRID gives none.
 - **FR-009**: Tool names, parameters, and the fields of full mode MUST stay as they are.
 - **FR-010**: The tool description MUST state the slim fields, that slim mode omits publications and throughput, and that the row limit counts interactions, not partners.
 - **FR-011**: Gene search MUST accept the same aliases. It MUST return the official symbol of each gene the alias refers to, with that gene's interaction count, highest first. Today it reports `HER2` as not found.
+- **FR-012**: Slim mode MUST show the gene's official symbol when the query was an alias.
+- **FR-013**: The tool MUST NOT state which gene a name means unless BioGRID's rows list that name for it.
 
 ### Key Entities
 

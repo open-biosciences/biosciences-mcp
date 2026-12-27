@@ -7,6 +7,7 @@ Full mode (`InteractionResult`, `GeneticInteraction`) has no field changes.
 | Field | Type | Notes |
 |---|---|---|
 | `query_gene` | string | As the caller wrote it, upper-cased. Unchanged |
+| `official_symbol` | string | Only when the query was an alias: `ERBB2` for `HER2` |
 | `partners` | list | Replaces `interactions`. Most interactions first, then by name |
 | `physical_count`, `genetic_count`, `total_count` | integer | Interactions, not partners. Unchanged |
 

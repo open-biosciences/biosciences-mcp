@@ -32,6 +32,13 @@ These come first, because Story 1 needs to know the queried gene.
 - [x] T013 Trial merge with PR #20, and list the baseline lines it must update
 - [x] T014 Run `/speckit-converge` for this feature, and add its row to `docs/speckit-process-record.md`
 
+## Phase 5: Review of PR #49
+
+- [x] T015 Look for the gene in the requested species first, so mouse `Kif4` cannot answer for human KIF4A
+- [x] T016 Refuse a name that no row lists, in both tools, and point to Entrez search
+- [x] T017 Show `official_symbol` in slim mode for an alias, and use `UNRESOLVED_ENTITY` for a shared alias
+- [x] T018 Correct the partner example in the spec 007 quickstart
+
 ## Dependencies
 
 T001 and T002 come before T003 to T007. T006 comes before T008.

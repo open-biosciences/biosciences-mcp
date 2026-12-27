@@ -60,6 +60,7 @@ inputs:
     description: |
       Token budgeting parameter (Constitution Principle IV).
       When true, returns one entry per partner under `partners` (spec 017):
+        - official_symbol, if the query was an alias
         - partner, organism_id if different, counts by method under physical and genetic
         - Omits: biogrid_interaction_id, pubmed_id, throughput, entrez IDs, cross_references
       When false (default), returns full records (~100 tokens/interaction).
@@ -88,9 +89,9 @@ output:
     total_count: 500
 
 errors:
-  AMBIGUOUS_QUERY:
+  UNRESOLVED_ENTITY:
     message: "{gene_symbol} is a synonym of several genes: {genes}"
-    recovery_hint: "Call again with one of these official symbols: {genes}."
+    recovery_hint: "Compare them with search_genes, then call again with one: {genes}."
     trigger: The name is no gene's official symbol and is a synonym of several (spec 017)
     example_invalid_input: "MLL2"
 
