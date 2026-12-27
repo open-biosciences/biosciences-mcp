@@ -1,0 +1,362 @@
+{
+  "data": {
+    "target": {
+      "id": "ENSG00000142192",
+      "associatedDiseases": {
+        "rows": [
+          {
+            "disease": {
+              "id": "MONDO_0004975",
+              "name": "Alzheimer disease"
+            },
+            "score": 0.8147062892127732
+          },
+          {
+            "disease": {
+              "id": "MONDO_0007088",
+              "name": "Alzheimer disease type 1"
+            },
+            "score": 0.7880974552894131
+          },
+          {
+            "disease": {
+              "id": "MONDO_0011583",
+              "name": "cerebral amyloid angiopathy, APP-related"
+            },
+            "score": 0.7535005872283511
+          },
+          {
+            "disease": {
+              "id": "MONDO_0001627",
+              "name": "dementia"
+            },
+            "score": 0.6981255164408284
+          },
+          {
+            "disease": {
+              "id": "Orphanet_85458",
+              "name": "Hereditary cerebral hemorrhage with amyloidosis"
+            },
+            "score": 0.6334582471966688
+          },
+          {
+            "disease": {
+              "id": "MONDO_0015033",
+              "name": "ABeta amyloidosis, dutch type"
+            },
+            "score": 0.5035346725673023
+          },
+          {
+            "disease": {
+              "id": "MONDO_0017947",
+              "name": "ABeta amyloidosis, Italian type"
+            },
+            "score": 0.5034980373667495
+          },
+          {
+            "disease": {
+              "id": "MONDO_0017946",
+              "name": "ABeta amyloidosis, Iowa type"
+            },
+            "score": 0.5034391740753106
+          },
+          {
+            "disease": {
+              "id": "MONDO_0017949",
+              "name": "ABeta amyloidosis, Arctic type"
+            },
+            "score": 0.5031266643524861
+          },
+          {
+            "disease": {
+              "id": "MONDO_0017948",
+              "name": "ABetaA21G amyloidosis"
+            },
+            "score": 0.5031266643524861
+          },
+          {
+            "disease": {
+              "id": "HP_0100543",
+              "name": "Cognitive impairment"
+            },
+            "score": 0.48196897975688363
+          },
+          {
+            "disease": {
+              "id": "MONDO_0017945",
+              "name": "ABetaL34V amyloidosis"
+            },
+            "score": 0.47023253488595085
+          },
+          {
+            "disease": {
+              "id": "MONDO_0019438",
+              "name": "AL amyloidosis"
+            },
+            "score": 0.46345077342730306
+          },
+          {
+            "disease": {
+              "id": "EFO_1001870",
+              "name": "late-onset Alzheimers disease"
+            },
+            "score": 0.4002235461488215
+          },
+          {
+            "disease": {
+              "id": "EFO_0010817",
+              "name": "self-injurious ideation"
+            },
+            "score": 0.39726806647238855
+          },
+          {
+            "disease": {
+              "id": "MONDO_0015140",
+              "name": "early-onset autosomal dominant Alzheimer disease"
+            },
+            "score": 0.3966658112112497
+          },
+          {
+            "disease": {
+              "id": "MONDO_1060198",
+              "name": "ischemic stroke"
+            },
+            "score": 0.3800772093914608
+          },
+          {
+            "disease": {
+              "id": "HP_0001250",
+              "name": "Seizure"
+            },
+            "score": 0.3743494900902678
+          },
+          {
+            "disease": {
+              "id": "EFO_0020921",
+              "name": "hemorrhagic stroke"
+            },
+            "score": 0.3735351262129299
+          },
+          {
+            "disease": {
+              "id": "HP_0002352",
+              "name": "Leukoencephalopathy"
+            },
+            "score": 0.370578900894664
+          },
+          {
+            "disease": {
+              "id": "EFO_0004329",
+              "name": "alcohol drinking"
+            },
+            "score": 0.3593023327712395
+          },
+          {
+            "disease": {
+              "id": "MONDO_0024647",
+              "name": "urolithiasis"
+            },
+            "score": 0.31689986220389166
+          },
+          {
+            "disease": {
+              "id": "EFO_0003765",
+              "name": "sign or symptom"
+            },
+            "score": 0.29882023757330023
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005559",
+              "name": "neurodegenerative disease"
+            },
+            "score": 0.29005578612073235
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005041",
+              "name": "glaucoma"
+            },
+            "score": 0.2630294196572499
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005338",
+              "name": "open-angle glaucoma"
+            },
+            "score": 0.2248443112269054
+          },
+          {
+            "disease": {
+              "id": "MONDO_0003847",
+              "name": "hereditary disease"
+            },
+            "score": 0.19436448818636834
+          },
+          {
+            "disease": {
+              "id": "GO_0050896",
+              "name": "response to stimulus"
+            },
+            "score": 0.19429312017785083
+          },
+          {
+            "disease": {
+              "id": "MONDO_0020686",
+              "name": "acute tonsillitis"
+            },
+            "score": 0.19429312017785083
+          },
+          {
+            "disease": {
+              "id": "EFO_0009658",
+              "name": "adverse effect"
+            },
+            "score": 0.19429312017785083
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005324",
+              "name": "seasonal allergic rhinitis"
+            },
+            "score": 0.1634810163458701
+          },
+          {
+            "disease": {
+              "id": "MONDO_0012819",
+              "name": "diabetic ketoacidosis"
+            },
+            "score": 0.15676582781087697
+          },
+          {
+            "disease": {
+              "id": "EFO_0022599",
+              "name": "DNA methylation"
+            },
+            "score": 0.14763005126162418
+          },
+          {
+            "disease": {
+              "id": "EFO_0005670",
+              "name": "smoking initiation"
+            },
+            "score": 0.1403873805737287
+          },
+          {
+            "disease": {
+              "id": "MONDO_0006946",
+              "name": "renal osteodystrophy"
+            },
+            "score": 0.13484823145475605
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005620",
+              "name": "cerebral amyloid angiopathy"
+            },
+            "score": 0.13456448895355133
+          },
+          {
+            "disease": {
+              "id": "MONDO_0004976",
+              "name": "amyotrophic lateral sclerosis"
+            },
+            "score": 0.12056313032478812
+          },
+          {
+            "disease": {
+              "id": "MONDO_0020310",
+              "name": "familial focal epilepsy with variable foci"
+            },
+            "score": 0.11826555349910459
+          },
+          {
+            "disease": {
+              "id": "MONDO_0004648",
+              "name": "vascular dementia"
+            },
+            "score": 0.1139434601834281
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005070",
+              "name": "neoplasm"
+            },
+            "score": 0.11045163811918406
+          },
+          {
+            "disease": {
+              "id": "MONDO_0007254",
+              "name": "breast cancer"
+            },
+            "score": 0.11037784424480454
+          },
+          {
+            "disease": {
+              "id": "MONDO_0004989",
+              "name": "breast carcinoma"
+            },
+            "score": 0.11004194966668601
+          },
+          {
+            "disease": {
+              "id": "MONDO_0004992",
+              "name": "cancer"
+            },
+            "score": 0.10332105811146192
+          },
+          {
+            "disease": {
+              "id": "MONDO_0010383",
+              "name": "fragile X syndrome"
+            },
+            "score": 0.10155844448216753
+          },
+          {
+            "disease": {
+              "id": "EFO_0000544",
+              "name": "infection"
+            },
+            "score": 0.10125958517074886
+          },
+          {
+            "disease": {
+              "id": "HP_0000855",
+              "name": "Insulin resistance"
+            },
+            "score": 0.0972581145931694
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005180",
+              "name": "Parkinson disease"
+            },
+            "score": 0.09667307680603376
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005148",
+              "name": "type 2 diabetes mellitus"
+            },
+            "score": 0.09458918465935412
+          },
+          {
+            "disease": {
+              "id": "MONDO_0015459",
+              "name": "nasopharyngeal carcinoma"
+            },
+            "score": 0.09398650841739689
+          },
+          {
+            "disease": {
+              "id": "MONDO_0005098",
+              "name": "stroke disorder"
+            },
+            "score": 0.09342307558662637
+          }
+        ],
+        "count": 1888
+      }
+    }
+  }
+}

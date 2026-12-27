@@ -189,8 +189,7 @@ class Association(BaseModel):
 
     disease_id: str = Field(
         ...,
-        description="EFO disease ID (e.g., 'EFO_0000616' for neoplasm)",
-        pattern=r"^EFO_\d+$"
+        description="Disease, trait or process ID as Open Targets sends it (e.g., 'EFO_0000616')"
     )
 
     disease_name: str = Field(
@@ -233,7 +232,7 @@ class Association(BaseModel):
 
 **Validation Rules**:
 - `target_id` MUST match `^ENSG\d{11}$`
-- `disease_id` MUST match `^EFO_\d+$`
+- `disease_id` MUST NOT be blank; it is returned as Open Targets sends it, from any vocabulary (changed by spec 016)
 - `score` MUST be in range [0.0, 1.0]
 - `evidence_count` MUST be >= 0
 - `evidence_sources` defaults to empty list (never None)
@@ -297,7 +296,7 @@ When transforming Open Targets GraphQL results to our schema, apply these normal
 **Regex Patterns**:
 ```python
 ENSEMBL_GENE_ID_PATTERN = r"^ENSG\d{11}$"
-EFO_DISEASE_ID_PATTERN = r"^EFO_\d+$"
+DISEASE_ID_PATTERN = r"^(?:[A-Z]+|Orphanet)_[A-Za-z]*\d[A-Za-z0-9]*$"  # caller input only (spec 016)
 HGNC_CURIE_PATTERN = r"^HGNC:\d+$"
 ```
 

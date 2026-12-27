@@ -10,7 +10,7 @@ Names, parameters and response fields are unchanged. These are the behaviour cha
 | `disease_id` ranked below the page | Empty list, unfiltered total, a cursor | The association, `total_count` 1, null cursor |
 | `disease_id` not linked to the gene | Empty list, unfiltered total | Empty list, `total_count` 0, null cursor |
 | `disease_id="GO_0007613"` | `UNRESOLVED_ENTITY` | Accepted |
-| `disease_id="breast cancer"` or `"MONDO:0004975"` | `UNRESOLVED_ENTITY` | Same, with the hint "Use an ID returned by this tool, such as EFO_0000616 or MONDO_0004975" |
+| `disease_id="breast cancer"`, `"breast_cancer"` or `"MONDO:0004975"` | `UNRESOLVED_ENTITY` | Same, with the hint "Use an ID returned by this tool, such as EFO_0000616 or MONDO_0004975" |
 | Unreadable upstream row | Bare validation error | `UPSTREAM_ERROR` envelope |
 
 ## `biogrid_get_interactions`

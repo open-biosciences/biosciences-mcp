@@ -11,7 +11,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | HGNC | v0.1.0 | 7 | ✅ Complete |
 | UniProt | v0.1.0 | 12 | ✅ Complete |
 | ChEMBL | v0.1.0 | 62 | ✅ Complete |
-| Open Targets | v0.1.0 | 9 | ✅ Complete |
+| Open Targets | v0.1.0 | 43 | ✅ Complete |
 | DrugBank | v0.1.0 | 33 | ⛔ Blocked (API key required) |
 | STRING | v0.1.0 | 11 | ✅ Complete |
 | BioGRID | v0.1.0 | 32 | ✅ Complete |

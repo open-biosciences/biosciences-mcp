@@ -1,0 +1,19 @@
+{
+  "data": {
+    "target": {
+      "id": "ENSG00000141510",
+      "associatedDiseases": {
+        "rows": [
+          {
+            "disease": {
+              "id": "MONDO_0002561",
+              "name": "lysosomal storage disease"
+            },
+            "score": 0.4630373604380958
+          }
+        ],
+        "count": 1
+      }
+    }
+  }
+}

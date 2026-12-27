@@ -19,8 +19,6 @@ from biosciences_mcp.models.cross_references import CrossReferences
 
 # Regex patterns for ID validation (from research.md R3)
 ENSEMBL_GENE_ID_PATTERN = re.compile(r"^ENSG\d{11}$")
-# Open Targets uses multiple disease ontologies: EFO, MONDO, Orphanet, HP, DOID, OTAR
-DISEASE_ID_PATTERN = re.compile(r"^(EFO|MONDO|Orphanet|HP|DOID|OTAR)_\d+$")
 
 
 class TargetSearchCandidate(OmitNoneModel):
@@ -178,7 +176,7 @@ class Association(OmitNoneModel):
 
     disease_id: str = Field(
         ...,
-        description="EFO disease ID (e.g., 'EFO_0000616' for neoplasm)",
+        description="Disease, trait or process ID as Open Targets sends it (e.g., 'EFO_0000616')",
     )
 
     disease_name: str = Field(
@@ -212,14 +210,12 @@ class Association(OmitNoneModel):
             raise ValueError(f"Invalid Ensembl gene ID format: {v}. Must match ENSG[11 digits]")
         return v
 
-    @field_validator("disease_id")
+    @field_validator("disease_id", "disease_name")
     @classmethod
-    def validate_disease_id(cls, v: str) -> str:
-        """Validate EFO disease ID format."""
-        if not DISEASE_ID_PATTERN.match(v):
-            raise ValueError(
-                f"Invalid disease ID format: {v}. Must match EFO_/MONDO_/Orphanet_/HP_/DOID_/OTAR_[digits]"
-            )
+    def validate_present(cls, v: str) -> str:
+        """Require a value, from whatever vocabulary Open Targets uses (spec 016)."""
+        if not v.strip():
+            raise ValueError("must not be blank")
         return v
 
     model_config: ClassVar[ConfigDict] = {
