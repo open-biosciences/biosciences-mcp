@@ -1,0 +1,52 @@
+# Research: BioGRID Slim Partners
+
+All measurements were made against the live BioGRID API on 2026-12-27.
+
+## R1. Slim format
+
+Tokens for the list of interactions, human only:
+
+| Query | Today | Both symbols per row | Partner, method, throughput, PubMed ID per row | Grouped by partner |
+|---|---|---|---|---|
+| RAD51 | 7,995 | 214% | 230% | 59% |
+| TP53 | 76,448 | 209% | 224% | 61% |
+| EGFR | 67,428 | 198% | 211% | 83% |
+
+**Decision**: group by partner. **Rejected**: one entry per interaction, which costs about twice as much and answers the same question less directly.
+
+## R2. Names that belong to several genes
+
+By default BioGRID matches official symbols, synonyms and systematic names.
+
+| Query | Default rows | Official symbol only | Other rows belong to |
+|---|---|---|---|
+| FAS | 1,736 | 510 | mostly FASN |
+| CAP1 | 870 | 274 | TRAF3, PRSS8 |
+| MET | 862 | 561 | SLTM, RNMT |
+| HTT | 542 | 480 | SLC6A4 |
+| AR | 1,851 | 1,732 | AKR1B1, AREG |
+| APC | 541 | 520 | PROC |
+| CAT | 238 | 226 | GLYAT |
+
+The last five came from a test of 41 well-known genes.
+
+**Decision**: send `searchNames=true`, which matches official symbols only. **Rejected**: filtering the default response in the client. It gives the same rows but downloads the ones it discards.
+
+Spec 007 says `searchNames` also matches synonyms. It does not: `HER2` gives 0 rows with it and 1,193 without.
+
+## R3. Aliases
+
+| Query | Genes that list it as a synonym |
+|---|---|
+| `HER2`, `P53` | ERBB2; TP53 |
+| `MLL2` | KMT2D, KMT2B |
+| `P21` | CDKN1A, TCEAL1, NSG1, H3F3AP6 |
+| `P40` | MAPK1, RPSA, PSMD7, EBNA1BP2 and others |
+| `MT-CO1` | None, but COX1 is in every row |
+| `7157` | None, and no gene is in every row |
+
+**Decision**: one gene is used; several give an error that lists them. **Rejected**: picking the gene with the most interactions. It would usually be right for `P21` and is a coin toss for `P40`.
+
+## R4. Species of the queried gene
+
+BioGRID applies `taxId` to the queried gene. In 40,614 recorded rows, no row had only another species' version of it. Yeast is reported as strain 559292 for either 559292 or 4932, so the client compares partners with the species BioGRID reports.

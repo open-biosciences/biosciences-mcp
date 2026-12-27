@@ -25,7 +25,6 @@ All made on 2026-12-27.
 1. Slim mode groups by partner. Showing one entry per interaction was rejected: it costs about twice as many tokens as today.
 2. The alias cross-reference is restored in the same change.
 3. The change is checked against the competency questions that involve gene pairs BioGRID can hold.
-
 4. Interactions of other genes that share the name are left out, in full and slim mode. BioGRID also matches synonyms, so a query for `MET` returns 301 rows that belong to SLTM and RNMT.
 5. An alias of several genes returns an error that lists them, in both modes. `MLL2` is both KMT2D and KMT2B, and today the rows of both are mixed.
 
@@ -79,7 +78,7 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 
 ### Edge Cases
 
-- BioGRID matches a name that is neither the symbol nor a listed synonym, as with `MT-CO1` (COX1): the queried gene is the one present in every row. If there is no such gene, the result is the same error as for a shared alias.
+- BioGRID matches a name that is neither the symbol nor a listed synonym, as with `MT-CO1` (COX1): the queried gene is the one present in every row. If there is no such gene, the result is the same kind of error as for a shared alias.
 - The row limit cuts the list: counts cover only the interactions returned, and the tool description says so.
 - Partners with the same name in two species: two entries.
 - A gene has no interactions, or only cross-species ones: unchanged from spec 016.
@@ -98,7 +97,7 @@ An agent asks about `HER2` in full mode and gets the Entrez ID of ERBB2, so it c
 - **FR-008**: The full-mode cross-reference MUST be the ID of the queried gene, including when the query is an alias. It MUST be omitted if BioGRID gives none.
 - **FR-009**: Tool names, parameters, and the fields of full mode MUST stay as they are.
 - **FR-010**: The tool description MUST state the slim fields, that slim mode omits publications and throughput, and that the row limit counts interactions, not partners.
-- **FR-011**: The number of interactions reported by gene search MUST follow the same rule as FR-006 and accept the same aliases.
+- **FR-011**: Gene search MUST accept the same aliases. It MUST return the official symbol of each gene the alias refers to, with that gene's interaction count, highest first. Today it reports `HER2` as not found.
 
 ### Key Entities
 
