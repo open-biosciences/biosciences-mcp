@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 930+ tests (613 unit + 364 integration + 4 e2e; the `contract` marker selects the 173-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 930+ tests (637 unit + 366 integration + 4 e2e; the `contract` marker selects the 173-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,8 +78,8 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (613 tests, no network)
-uv run pytest -m integration -v                       # Integration tests (364 tests)
+uv run pytest -m unit -v                              # Unit tests (637 tests, no network)
+uv run pytest -m integration -v                       # Integration tests (366 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
 uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (69, network)
