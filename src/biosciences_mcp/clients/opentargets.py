@@ -109,6 +109,15 @@ query GetAssociations($ensemblId: String!, $size: Int!, $index: Int!, $diseaseId
 }
 """
 
+GET_DISEASE_QUERY = """
+query GetDisease($efoId: String!) {
+  disease(efoId: $efoId) {
+    id
+    name
+  }
+}
+"""
+
 # Cross-reference mapping from research.md R4
 OT_TO_REGISTRY_MAP: dict[str, str] = {
     "ensembl": "ensembl_gene",
@@ -328,7 +337,7 @@ class OpenTargetsClient(LifeSciencesClient):
             )
 
         try:
-            data = response.json()
+            payload = response.json()
         except ValueError:
             return ErrorEnvelope(
                 error=ErrorDetail(
@@ -339,9 +348,33 @@ class OpenTargetsClient(LifeSciencesClient):
                 )
             )
 
+        if not isinstance(payload, dict):
+            return ErrorEnvelope(
+                error=ErrorDetail(
+                    code=ErrorCode.UPSTREAM_ERROR,
+                    message="Open Targets API returned malformed GraphQL response",
+                    recovery_hint="Open Targets API may be experiencing issues - retry later",
+                    invalid_input=invalid_input,
+                )
+            )
+
         # Check for GraphQL errors
-        if "errors" in data:
-            error_msg = data["errors"][0].get("message", "Unknown GraphQL error")
+        if "errors" in payload and payload["errors"] is not None:
+            errors = payload["errors"]
+            if not isinstance(errors, list) or not errors:
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.UPSTREAM_ERROR,
+                        message="Open Targets API returned malformed GraphQL errors",
+                        recovery_hint="Open Targets API may be experiencing issues - retry later",
+                        invalid_input=invalid_input,
+                    )
+                )
+            first_error = errors[0]
+            if isinstance(first_error, dict):
+                error_msg = first_error.get("message", "Unknown GraphQL error")
+            else:
+                error_msg = str(first_error)
             return ErrorEnvelope(
                 error=ErrorDetail(
                     code=ErrorCode.UPSTREAM_ERROR,
@@ -351,7 +384,22 @@ class OpenTargetsClient(LifeSciencesClient):
                 )
             )
 
-        return data.get("data", {})
+        if (
+            "data" in payload
+            and payload["data"] is not None
+            and not isinstance(payload["data"], dict)
+        ):
+            return ErrorEnvelope(
+                error=ErrorDetail(
+                    code=ErrorCode.UPSTREAM_ERROR,
+                    message="Open Targets API returned malformed GraphQL data payload",
+                    recovery_hint="Open Targets API may be experiencing issues - retry later",
+                    invalid_input=invalid_input,
+                )
+            )
+
+        data = payload.get("data")
+        return {} if data is None else data
 
     # ==================== ID Validation (T024) ====================
 
@@ -652,8 +700,22 @@ class OpenTargetsClient(LifeSciencesClient):
         if isinstance(data, ErrorEnvelope):
             return data
 
+        # Validate top-level target field
+        if not isinstance(data, dict) or "target" not in data:
+            return ErrorEnvelope(
+                error=ErrorDetail(
+                    code=ErrorCode.UPSTREAM_ERROR,
+                    message=(
+                        "Open Targets API returned malformed target lookup response "
+                        f"for '{target_id}'"
+                    ),
+                    recovery_hint="Open Targets API may be experiencing issues - retry later",
+                    invalid_input=target_id,
+                )
+            )
+
         # Check for null target (not found)
-        target_data = data.get("target")
+        target_data = data["target"]
         if target_data is None:
             return ErrorEnvelope(
                 error=ErrorDetail(
@@ -666,14 +728,134 @@ class OpenTargetsClient(LifeSciencesClient):
                 )
             )
 
+        if not isinstance(target_data, dict):
+            return ErrorEnvelope(
+                error=ErrorDetail(
+                    code=ErrorCode.UPSTREAM_ERROR,
+                    message=(
+                        f"Open Targets API returned malformed target record for '{target_id}'"
+                    ),
+                    recovery_hint="Open Targets API may be experiencing issues - retry later",
+                    invalid_input=target_id,
+                )
+            )
+
         # T32: Transform associations
-        assoc_data = target_data.get("associatedDiseases", {})
-        rows = assoc_data.get("rows", [])
-        total = assoc_data.get("count", 0)
+        assoc_data = target_data.get("associatedDiseases")
+        rows = assoc_data.get("rows") if isinstance(assoc_data, dict) else None
+        total = assoc_data.get("count") if isinstance(assoc_data, dict) else None
+        if (
+            not isinstance(assoc_data, dict)
+            or "rows" not in assoc_data
+            or not isinstance(rows, list)
+            or "count" not in assoc_data
+            or not isinstance(total, int)
+            or isinstance(total, bool)
+            or total < 0
+        ):
+            return ErrorEnvelope(
+                error=ErrorDetail(
+                    code=ErrorCode.UPSTREAM_ERROR,
+                    message=(
+                        "Open Targets API returned malformed associatedDiseases response "
+                        f"for '{target_id}'"
+                    ),
+                    recovery_hint="Open Targets API may be experiencing issues - retry later",
+                    invalid_input=target_id,
+                )
+            )
+
+        # Open Targets returns an empty list for both valid-but-unlinked and
+        # retired/unknown disease IDs. Verify existence only when a filtered
+        # query returns no associations.
+        if disease_id and rows == [] and total == 0:
+            disease_response = await self._rate_limited_graphql(
+                GET_DISEASE_QUERY,
+                {"efoId": disease_id},
+            )
+            if isinstance(disease_response, ErrorEnvelope):
+                return disease_response
+
+            disease_data = self._handle_graphql_response(disease_response, disease_id)
+            if isinstance(disease_data, ErrorEnvelope):
+                return disease_data
+
+            if not isinstance(disease_data, dict) or "disease" not in disease_data:
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.UPSTREAM_ERROR,
+                        message=(
+                            "Open Targets API returned malformed disease lookup response "
+                            f"for '{disease_id}'"
+                        ),
+                        recovery_hint="Open Targets API may be experiencing issues - retry later",
+                        invalid_input=disease_id,
+                    )
+                )
+
+            disease_record = disease_data["disease"]
+            if disease_record is None:
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.ENTITY_NOT_FOUND,
+                        message=(
+                            f"Disease '{disease_id}' not found in Open Targets database "
+                            "(ID may be retired or invalid)"
+                        ),
+                        recovery_hint=(
+                            "Check the current disease ID at platform.opentargets.org "
+                            "or use an ID returned by get_associations without a disease filter."
+                        ),
+                        invalid_input=disease_id,
+                    )
+                )
+
+            if not isinstance(disease_record, dict) or not (
+                isinstance(disease_record.get("id"), str) and disease_record["id"].strip()
+            ):
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.UPSTREAM_ERROR,
+                        message=(
+                            f"Open Targets API returned malformed disease record for '{disease_id}'"
+                        ),
+                        recovery_hint="Open Targets API may be experiencing issues - retry later",
+                        invalid_input=disease_id,
+                    )
+                )
 
         associations = []
         for rank, row in enumerate(rows, start=index * page_size + 1):
-            disease = row.get("disease") or {}
+            if not isinstance(row, dict):
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.UPSTREAM_ERROR,
+                        message=(
+                            f"Open Targets association {rank} could not be read: expected an object"
+                        ),
+                        recovery_hint=(
+                            "This is a problem with the source data, so retrying will not help. "
+                            "Report the record to Open Targets."
+                        ),
+                        invalid_input=target_id,
+                    )
+                )
+            disease = row.get("disease")
+            if disease is not None and not isinstance(disease, dict):
+                return ErrorEnvelope(
+                    error=ErrorDetail(
+                        code=ErrorCode.UPSTREAM_ERROR,
+                        message=(
+                            f"Open Targets association {rank} could not be read: invalid disease"
+                        ),
+                        recovery_hint=(
+                            "This is a problem with the source data, so retrying will not help. "
+                            "Report the record to Open Targets."
+                        ),
+                        invalid_input=target_id,
+                    )
+                )
+            disease = disease or {}
             try:
                 association = Association.model_validate(
                     {

@@ -1,6 +1,7 @@
 """Unit tests for OpenTargetsClient (no network)."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,7 @@ import httpx
 import pytest
 from fastmcp import Client
 
+from biosciences_mcp.clients import opentargets as ot_client
 from biosciences_mcp.clients.opentargets import OpenTargetsClient
 from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.servers import opentargets as server
@@ -56,10 +58,36 @@ def _recorded(name: str) -> dict[str, Any]:
     return json.loads((FIXTURES / f"associations_{name}.json").read_text())
 
 
-def _client(payload: dict[str, Any], sent: list[dict[str, Any]] | None = None) -> OpenTargetsClient:
+def _empty_associations(target_id: str = TP53) -> dict[str, Any]:
+    return {
+        "data": {
+            "target": {
+                "id": target_id,
+                "associatedDiseases": {"rows": [], "count": 0},
+            }
+        }
+    }
+
+
+def _client(
+    payload: dict[str, Any]
+    | list[dict[str, Any] | httpx.Response]
+    | Callable[[httpx.Request, int], httpx.Response],
+    sent: list[dict[str, Any]] | None = None,
+) -> OpenTargetsClient:
+    calls = 0
+
     def api(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        idx = calls
+        calls += 1
         if sent is not None:
             sent.append(json.loads(request.content))
+        if callable(payload):
+            return payload(request, idx)
+        if isinstance(payload, list):
+            item = payload[idx]
+            return item if isinstance(item, httpx.Response) else httpx.Response(200, json=item)
         return httpx.Response(200, json=payload)
 
     client = OpenTargetsClient()
@@ -95,12 +123,206 @@ class TestAssociations:
         assert sent[0]["variables"]["diseaseIds"] is None
 
     async def test_unlinked_disease_gives_an_empty_list(self):
-        payload = _recorded("TP53_filtered")
-        payload["data"]["target"]["associatedDiseases"] = {"rows": [], "count": 0}
-        result = await _client(payload).get_associations(TP53, disease_id="EFO_0009999999")
+        sent: list[dict[str, Any]] = []
+        client = _client(
+            [
+                _empty_associations(),
+                {"data": {"disease": {"id": "GO_0007613", "name": "memory"}}},
+            ],
+            sent,
+        )
+        result = await client.get_associations(TP53, disease_id="GO_0007613")
         assert isinstance(result, PaginationEnvelope)
         assert result.items == []
         assert (result.pagination.total_count, result.pagination.cursor) == (0, None)
+        assert len(sent) == 2
+        assert sent[1]["variables"] == {"efoId": "GO_0007613"}
+
+    async def test_retired_or_unknown_disease_returns_entity_not_found(self):
+        sent: list[dict[str, Any]] = []
+        client = _client([_empty_associations(), {"data": {"disease": None}}], sent)
+        result = await client.get_associations(TP53, disease_id="EFO_0000616")
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+        assert result.error.invalid_input == "EFO_0000616"
+        assert "EFO_0000616" in result.error.message
+        assert "retired or invalid" in result.error.message
+        assert "platform.opentargets.org" in result.error.recovery_hint
+        assert "without a disease filter" in result.error.recovery_hint
+        assert "search_targets" not in result.error.recovery_hint
+        assert len(sent) == 2
+        assert sent[1]["variables"] == {"efoId": "EFO_0000616"}
+
+    @pytest.mark.parametrize(
+        "disease_id",
+        [
+            "GO_0007613",
+            "HP_0001250",
+            "NCIT_C74532",
+            "Orphanet_85458",
+            "MP_0001914",
+            "OBA_VT0001253",
+        ],
+    )
+    async def test_valid_non_efo_mondo_unlinked_diseases_return_empty_list(self, disease_id):
+        sent: list[dict[str, Any]] = []
+        client = _client(
+            [
+                _empty_associations(),
+                {"data": {"disease": {"id": disease_id, "name": "valid term"}}},
+            ],
+            sent,
+        )
+        result = await client.get_associations(TP53, disease_id=disease_id)
+        assert isinstance(result, PaginationEnvelope)
+        assert result.items == []
+        assert (result.pagination.total_count, result.pagination.cursor) == (0, None)
+        assert len(sent) == 2
+        assert sent[1]["variables"] == {"efoId": disease_id}
+
+    async def test_followup_disease_lookup_skipped_when_not_needed(self):
+        # Filtered query with results -> 1 request
+        sent_with_rows: list[dict[str, Any]] = []
+        result = await _client(_recorded("TP53_filtered"), sent_with_rows).get_associations(
+            TP53, disease_id="MONDO_0002561"
+        )
+        assert isinstance(result, PaginationEnvelope)
+        assert len(sent_with_rows) == 1
+
+        # Unfiltered query with results -> 1 request
+        sent_unfiltered: list[dict[str, Any]] = []
+        result = await _client(_recorded("APP_page1"), sent_unfiltered).get_associations(APP)
+        assert isinstance(result, PaginationEnvelope)
+        assert len(sent_unfiltered) == 1
+
+        # Unfiltered query returning empty list -> 1 request
+        sent_unfiltered_empty: list[dict[str, Any]] = []
+        result = await _client(_empty_associations(), sent_unfiltered_empty).get_associations(TP53)
+        assert isinstance(result, PaginationEnvelope)
+        assert result.items == []
+        assert len(sent_unfiltered_empty) == 1
+
+        # Missing target -> 1 request
+        sent_missing_target: list[dict[str, Any]] = []
+        result = await _client({"data": {"target": None}}, sent_missing_target).get_associations(
+            TP53, disease_id="EFO_0000616"
+        )
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
+        assert result.error.invalid_input == TP53
+        assert len(sent_missing_target) == 1
+
+    @pytest.mark.parametrize(
+        "disease_payload",
+        [
+            {"errors": [{"message": "disease lookup failed"}]},
+            {"errors": []},
+            {"errors": ["plain error"]},
+            {"errors": "bad"},
+            httpx.Response(200, json=[]),
+            httpx.Response(200, json=None),
+            httpx.Response(200, json="bad"),
+            {"data": []},
+            {"data": {}},
+            {"data": None},
+            {"data": {"disease": "invalid"}},
+            {"data": {"disease": {}}},
+            {"data": {"disease": {"id": ""}}},
+            {"data": {"disease": {"id": "   "}}},
+            {"data": {"disease": {"id": 123}}},
+        ],
+    )
+    async def test_disease_lookup_errors_never_report_entity_not_found(self, disease_payload):
+        sent: list[dict[str, Any]] = []
+        client = _client([_empty_associations(), disease_payload], sent)
+        result = await client.get_associations(TP53, disease_id="EFO_0000616")
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == ErrorCode.UPSTREAM_ERROR
+        assert result.error.invalid_input == "EFO_0000616"
+        assert len(sent) == 2
+
+    async def test_disease_lookup_http_errors_never_report_entity_not_found(self, monkeypatch):
+        async def instant_sleep(_seconds: float) -> None:
+            return None
+
+        monkeypatch.setattr(ot_client.asyncio, "sleep", instant_sleep)
+
+        def rate_limited(_request: httpx.Request, idx: int) -> httpx.Response:
+            if idx == 0:
+                return httpx.Response(200, json=_empty_associations())
+            return httpx.Response(429, json={"message": "too many requests"})
+
+        sent_429: list[dict[str, Any]] = []
+        result_429 = await _client(rate_limited, sent_429).get_associations(
+            TP53, disease_id="EFO_0000616"
+        )
+        assert isinstance(result_429, ErrorEnvelope)
+        assert result_429.error.code == ErrorCode.RATE_LIMITED
+        assert len(sent_429) == 1 + ot_client.MAX_RETRIES + 1
+
+        sent_500: list[dict[str, Any]] = []
+        result_500 = await _client(
+            [_empty_associations(), httpx.Response(500, text="server error")],
+            sent_500,
+        ).get_associations(TP53, disease_id="EFO_0000616")
+        assert isinstance(result_500, ErrorEnvelope)
+        assert result_500.error.code == ErrorCode.UPSTREAM_ERROR
+        assert result_500.error.invalid_input == "EFO_0000616"
+        assert len(sent_500) == 2
+
+    @pytest.mark.parametrize(
+        "response_payload",
+        [
+            {"data": None},
+            {},
+            {"data": {"target": []}},
+            {"data": []},
+            {"errors": []},
+            httpx.Response(200, json=[]),
+            httpx.Response(200, json=None),
+            httpx.Response(200, json="bad"),
+        ],
+    )
+    async def test_malformed_target_lookup_response_returns_upstream_error(self, response_payload):
+        sent: list[dict[str, Any]] = []
+        payload = (
+            [response_payload] if isinstance(response_payload, httpx.Response) else response_payload
+        )
+        result = await _client(payload, sent).get_associations(TP53, disease_id="EFO_0000616")
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == ErrorCode.UPSTREAM_ERROR
+        assert result.error.invalid_input == TP53
+        assert len(sent) == 1
+
+    @pytest.mark.parametrize(
+        "target_payload",
+        [
+            {"id": TP53},
+            {"id": TP53, "associatedDiseases": None},
+            {"id": TP53, "associatedDiseases": {}},
+            {"id": TP53, "associatedDiseases": {"count": 0}},
+            {"id": TP53, "associatedDiseases": {"rows": []}},
+            {"id": TP53, "associatedDiseases": {"rows": [], "count": False}},
+            {"id": TP53, "associatedDiseases": {"rows": None, "count": 0}},
+            {"id": TP53, "associatedDiseases": {"rows": [], "count": None}},
+            {"id": TP53, "associatedDiseases": {"rows": {}, "count": 0}},
+            {"id": TP53, "associatedDiseases": {"rows": [], "count": -1}},
+            {"id": TP53, "associatedDiseases": {"rows": [None], "count": 1}},
+            {
+                "id": TP53,
+                "associatedDiseases": {"rows": [{"disease": "bad", "score": 0.5}], "count": 1},
+            },
+        ],
+    )
+    async def test_missing_associated_diseases_returns_upstream_error(self, target_payload):
+        sent: list[dict[str, Any]] = []
+        result = await _client({"data": {"target": target_payload}}, sent).get_associations(
+            TP53, disease_id="EFO_0000616"
+        )
+        assert isinstance(result, ErrorEnvelope)
+        assert result.error.code == ErrorCode.UPSTREAM_ERROR
+        assert result.error.invalid_input == TP53
+        assert len(sent) == 1
 
     @pytest.mark.parametrize(
         "disease_id",
@@ -171,3 +393,23 @@ class TestAssociations:
         wire = json.loads(result.content[0].text)
         assert len(wire["items"]) == 50
         assert "GO_0050896" in [a["disease_id"] for a in wire["items"]]
+
+    async def test_retired_disease_id_returns_error_envelope_over_mcp(self, monkeypatch):
+        monkeypatch.setattr(
+            server,
+            "_client",
+            _client([_empty_associations(), {"data": {"disease": None}}]),
+        )
+        async with Client(server.mcp) as mcp_client:
+            result = await mcp_client.call_tool(
+                "get_associations", {"target_id": TP53, "disease_id": "EFO_0000616"}
+            )
+        wire = json.loads(result.content[0].text)
+        assert wire["success"] is False
+        assert wire["error"]["code"] == "ENTITY_NOT_FOUND"
+        assert "EFO_0000616" in wire["error"]["message"]
+        assert "retired or invalid" in wire["error"]["message"]
+        assert "platform.opentargets.org" in wire["error"]["recovery_hint"]
+        assert "without a disease filter" in wire["error"]["recovery_hint"]
+        assert "search_targets" not in wire["error"]["recovery_hint"]
+        assert wire["error"]["invalid_input"] == "EFO_0000616"
