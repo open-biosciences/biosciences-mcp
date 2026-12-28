@@ -13,7 +13,7 @@ No field is added, removed or renamed. Only the checks on values change.
 
 `cross_references.entrez` is the ID of the queried gene, taken from the side of a row that matches its symbol and species. Today it is the first gene of the first row.
 
-`query_gene` and the caller's `gene_symbol` keep the gene symbol pattern.
+`query_gene` and the caller's `gene_symbol` keep the gene symbol pattern. Spec 017 later extended the cross-reference to aliases and changed slim mode.
 
 ## Association (Open Targets)
 

@@ -97,7 +97,10 @@ As a genetics researcher, when I encounter errors during BioGRID queries (rate l
 **Fuzzy-to-Fact Protocol**
 
 - **FR-005**: System MUST implement `search_genes(query)` tool that queries BioGRID API to confirm gene exists in database (ADR-001 Section 3, Constitution Principle II)
+  - An alias returns the official symbol of each gene it names (added by spec 017)
 - **FR-006**: System MUST implement `get_interactions(gene_symbol)` tool accepting validated gene symbols (ADR-001 Section 3)
+  - Only the interactions of that one gene are returned; an alias that does not identify one gene is refused (added by spec 017)
+  - Interactions with other species are left out by default (spec 016)
 - **FR-007**: Gene symbols are case-insensitive and normalized to uppercase
 
 **Interaction Data**

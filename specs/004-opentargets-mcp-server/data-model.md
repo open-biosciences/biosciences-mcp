@@ -189,7 +189,7 @@ class Association(BaseModel):
 
     disease_id: str = Field(
         ...,
-        description="Disease, trait or process ID as Open Targets sends it (e.g., 'EFO_0000616')"
+        description="Disease, trait or process ID as Open Targets sends it (e.g., 'MONDO_0005070')"
     )
 
     disease_name: str = Field(
@@ -220,7 +220,7 @@ class Association(BaseModel):
         "json_schema_extra": {
             "examples": [{
                 "target_id": "ENSG00000141510",
-                "disease_id": "EFO_0000616",
+                "disease_id": "MONDO_0005070",
                 "disease_name": "neoplasm",
                 "score": 0.85,
                 "evidence_count": 142,
@@ -291,7 +291,7 @@ When transforming Open Targets GraphQL results to our schema, apply these normal
 | UniProt accession | `UniProtKB:ACCESSION` | `P04637` → `UniProtKB:P04637` |
 | DrugBank ID (short) | `DB:NNNNN` | `00001` → `DB:00001` |
 | ChEMBL ID | `CHEMBL:NNNNN` | `1993` → `CHEMBL:1993` |
-| EFO ID | `EFO:NNNNN` or `EFO_NNNNN` | `EFO_0000616` → `EFO_0000616` |
+| Disease ID | Unchanged, from any vocabulary | `MONDO_0005070` → `MONDO_0005070` |
 
 **Regex Patterns**:
 ```python
@@ -375,7 +375,7 @@ HGNC_CURIE_PATTERN = r"^HGNC:\d+$"
 ```json
 {
   "target_id": "ENSG00000141510",
-  "disease_id": "EFO_0000616",
+  "disease_id": "MONDO_0005070",
   "disease_name": "neoplasm",
   "score": 0.85,
   "evidence_count": 142,
@@ -415,7 +415,7 @@ __all__ = [
 
 All models use Pydantic v2 validators:
 - Ensembl ID format validation via `pattern` field constraint
-- EFO ID format validation via `pattern` field constraint
+- Disease IDs and names must not be blank; their format is not checked (changed by spec 016)
 - Optional fields default to None (not omitted)
 - Cross-references use omit-if-null pattern (Constitution Principle III)
 

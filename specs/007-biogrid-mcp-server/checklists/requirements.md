@@ -28,7 +28,7 @@
 - [x] **Principle IV: Token Budgeting**
   - `slim=True` parameter on `get_interactions` (~15 tokens/interaction vs ~100 full)
   - `slim=True` parameter on `search_genes` (API consistency)
-  - `InteractionResult.to_slim()` returns symbol_b + experimental_system_type per interaction
+  - `InteractionResult.to_slim()` returns symbol_b + experimental_system_type per interaction (replaced by spec 017: one entry per partner)
   - `max_results` parameter prevents context exhaustion
 
 - [x] **Principle V: Specification-Before-Code**

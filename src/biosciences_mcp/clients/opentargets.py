@@ -46,7 +46,7 @@ DEFAULT_TIMEOUT = 30.0  # FR-034: 30 second timeout
 
 # Regex patterns from research.md R3
 ENSEMBL_GENE_ID_PATTERN = re.compile(r"^ENSG\d{11}$")
-# A disease filter must look like an ontology ID (EFO_0000616, GO_0007613, NCIT_C3262).
+# A disease filter must look like an ontology ID (MONDO_0005070, GO_0007613, NCIT_C3262).
 # Open Targets adds vocabularies over time, so they are not listed (spec 016). Every ID has
 # a digit and an upper-case prefix, except Orphanet; names such as breast_cancer do not.
 DISEASE_ID_PATTERN = re.compile(r"^(?:[A-Z]+|Orphanet)_[A-Za-z]*\d[A-Za-z0-9]*$")
@@ -620,7 +620,7 @@ class OpenTargetsClient(LifeSciencesClient):
                     code=ErrorCode.UNRESOLVED_ENTITY,
                     message=f"Invalid disease ID format: '{disease_id}'",
                     recovery_hint=(
-                        "Use an ID returned by this tool, such as EFO_0000616 or MONDO_0004975."
+                        "Use an ID returned by this tool, such as MONDO_0005070 or MONDO_0004975."
                     ),
                     invalid_input=disease_id,
                 )

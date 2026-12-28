@@ -41,9 +41,8 @@ class BioGridSearchCandidate(BaseModel):
     """Gene search result confirmed to exist in BioGRID."""
 
     symbol: str
-    # Gene symbol (uppercase normalized)
+    # Official gene symbol (uppercase normalized). For an alias, the gene it names
     # Example: "TP53"
-    # Validation: ^[A-Z0-9][A-Z0-9\-_@.]{0,29}$
 
     organism: str
     # Organism name
@@ -54,13 +53,12 @@ class BioGridSearchCandidate(BaseModel):
     # Example: 9606
 
     interaction_count: int
-    # Total interactions in BioGRID for this gene
-    # Example: 14523
-    # Confirmed via API (format=count)
+    # Total interactions in BioGRID for this gene, other species included
+    # Example: 6125
 ```
 
 **Validation Rules**:
-- `symbol`: Must match gene symbol pattern (alphanumeric + hyphens/underscores)
+- `symbol`: Must not be blank; returned as BioGRID sends it, upper-cased (changed by spec 017)
 - `taxon_id`: Must be positive integer
 - `interaction_count`: Must be >= 0 (presence in results implies count > 0)
 
@@ -70,7 +68,7 @@ class BioGridSearchCandidate(BaseModel):
   "symbol": "TP53",
   "organism": "Homo sapiens",
   "taxon_id": 9606,
-  "interaction_count": 14523
+  "interaction_count": 6125
 }
 ```
 
@@ -90,11 +88,11 @@ class GeneticInteraction(BaseModel):
     # Example: 1234567
 
     symbol_a: str
-    # Query gene symbol
+    # First gene. Either gene can be the queried one
     # Example: "TP53"
 
     symbol_b: str
-    # Interacting partner symbol
+    # Second gene
     # Example: "MDM2"
 
     experimental_system: str
@@ -111,8 +109,8 @@ class GeneticInteraction(BaseModel):
     # Example: 12345678
     # Optional: Some high-throughput studies lack PubMed IDs
 
-    throughput: Literal["High Throughput", "Low Throughput"] | None = None
-    # Study type classification
+    throughput: str | None = None
+    # Study type classification, as BioGRID sends it
     # Example: "Low Throughput"
     # Optional: Not always provided by BioGRID
 
@@ -139,7 +137,8 @@ class GeneticInteraction(BaseModel):
 - `biogrid_interaction_id`: Must be positive integer
 - `symbol_a`, `symbol_b`: Must not be blank; returned as BioGRID sends them, upper-cased (changed by spec 016)
 - `experimental_system_type`: Must be exactly "physical" or "genetic"
-- `throughput`: If present, must be exactly "High Throughput" or "Low Throughput"
+- `experimental_system`: Must not be blank (changed by spec 016)
+- `throughput`: Not checked. BioGRID sends "High Throughput", "Low Throughput" or "Low Throughput|High Throughput"
 - `pubmed_id`: If present, must be positive integer
 - `organism_a_id`, `organism_b_id`: Must be positive integers
 
@@ -225,7 +224,7 @@ class InteractionResult(BaseModel):
     # Sorted by biogrid_interaction_id (ascending)
 
     cross_references: BioGridCrossReferences
-    # Cross-database identifiers for query gene
+    # Cross-database identifiers for the queried gene, also when the query is an alias
     # Example: {"entrez": "7157"}
 
     physical_count: int
@@ -279,11 +278,11 @@ class InteractionResult(BaseModel):
 
 ## Slim Mode (Constitution Principle IV)
 
-### InteractionResult.to_slim()
+### InteractionResult.to_slim(gene)
 
 **Purpose**: Token-budgeted output for context-constrained agents
 
-**Returns**: One entry per partner, most interactions first (changed by spec 017; see its [data model](../017-biogrid-slim-partners/data-model.md))
+**Returns**: One entry per partner, most interactions first (changed by spec 017; see its [data model](../017-biogrid-slim-partners/data-model.md)). For an alias, the response also has `official_symbol`
 
 **Example (slim=True)**:
 ```json
@@ -325,7 +324,7 @@ class InteractionResult(BaseModel):
       "symbol": "TP53",
       "organism": "Homo sapiens",
       "taxon_id": 9606,
-      "interaction_count": 14523
+      "interaction_count": 6125
     }
   ],
   "pagination": {
@@ -356,10 +355,10 @@ class InteractionResult(BaseModel):
 **Error Codes**:
 | Code | Trigger | Recovery Hint |
 |------|---------|---------------|
-| `AMBIGUOUS_QUERY` | Query < 2 chars | "Provide at least 2 characters" |
-| `ENTITY_NOT_FOUND` | BioGRID returns no interactions | "Verify gene symbol is correct and has known interactions" |
+| `AMBIGUOUS_QUERY` | Search query < 2 chars, or an invalid symbol format in either tool | "Provide at least 2 characters", or how to validate the symbol |
+| `ENTITY_NOT_FOUND` | BioGRID has no rows, or only cross-species rows that were left out | Retry with `include_interspecies=true`, or verify the symbol |
 | `UNRESOLVED_ENTITY` | An alias that does not identify one gene (spec 017) | Lists the genes that have the name, or explains how to find the NCBI symbol |
-| `UPSTREAM_ERROR` | BioGRID API error (missing/invalid key, 500, timeout) | "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/" |
+| `UPSTREAM_ERROR` | BioGRID API error (missing/invalid key, 500, timeout), or a record that lacks required data (spec 016) | "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/" |
 | `RATE_LIMITED` | HTTP 429 or client-side rate limit | "Wait 1 second before retrying. Rate limit: 2 req/sec" |
 
 **Example**:
@@ -391,6 +390,7 @@ class InteractionResult(BaseModel):
 | `ORGANISM_B` | `organism_b_id` | int(); missing is an error (corrected by spec 016) |
 | `ENTREZ_GENE_A` | `entrez_gene_a` | int() if present else None |
 | `ENTREZ_GENE_B` | `entrez_gene_b` | int() if present else None |
+| `SYNONYMS_A`, `SYNONYMS_B`, `SYSTEMATIC_NAME_A`, `SYSTEMATIC_NAME_B` | not returned | Only used to resolve an alias (spec 017) |
 
 ## Design Decisions
 

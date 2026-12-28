@@ -55,13 +55,13 @@ As a last check, a returned row that does not contain the gene gives the same er
 
 ### Output
 
-- `to_slim()` receives the partner's side for each row and groups by partner symbol and species.
+- `to_slim()` receives the queried gene, takes the other gene of each row as the partner, and groups by partner symbol and species.
 - The cross-reference comes from the rows of the identified gene. If BioGRID gives two different IDs, it is omitted.
 - The row limit applies after the gene is identified.
 
 ### Search
 
-Search counts official-symbol matches, as today. If the count is 0, it resolves the name as in step 2 and returns one candidate per gene.
+Search counts official-symbol matches, as today. If the count is 0, it asks as in step 3 and returns every gene of the species that lists the name. Search offers candidates, so a gene need not be in every row: `RAF` gives ZHX2.
 
 ## Validation tiers
 

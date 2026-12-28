@@ -64,7 +64,7 @@ As a drug discovery researcher, I need to query target-disease associations and 
 **Acceptance Scenarios**:
 
 1. **Given** a target with known disease associations, **When** they call get_associations("ENSG00000141510"), **Then** the system returns paginated associations with breast cancer, lung cancer, etc., each with evidence scores
-2. **Given** a researcher wants to filter by specific disease, **When** they call get_associations("ENSG00000141510", disease_id="EFO_0000311"), **Then** only breast cancer associations are returned
+2. **Given** a researcher wants to filter by specific disease, **When** they call get_associations("ENSG00000141510", disease_id="MONDO_0007254"), **Then** only breast cancer associations are returned
 3. **Given** a target with many associations, **When** they use pagination cursors, **Then** they can navigate through all associations without missing data
 4. **Given** a target with no known associations, **When** they query associations, **Then** the system returns an empty items array with pagination metadata
 
@@ -113,7 +113,7 @@ As a drug discovery researcher, I need clear error messages with recovery hints 
 - **FR-008**: System MUST provide a get_target tool that accepts ONLY Ensembl gene IDs in format ENSG[0-9]{11}
 - **FR-009**: System MUST reject non-Ensembl ID formats in get_target with UNRESOLVED_ENTITY error code
 - **FR-010**: System MUST provide a get_associations tool for querying target-disease relationships
-- **FR-011**: System MUST support optional disease_id filtering in get_associations
+- **FR-011**: System MUST support optional disease_id filtering in get_associations, across all of a target's associations (clarified by spec 016)
 
 **Agentic Biolink Schema (US2)**
 - **FR-012**: System MUST return Target entities conforming to Agentic Biolink schema
@@ -200,7 +200,7 @@ As a drug discovery researcher, I need clear error messages with recovery hints 
 
 3. **Rate Limiting**: Assumes 10 req/s rate limit (same as HGNC/UniProt). Will be validated in Phase 0 research. May need adjustment if Open Targets enforces stricter limits.
 
-4. **Disease ID Format**: Assumes EFO disease IDs are the primary identifier for filtering associations. Alternative disease ontologies (e.g., MONDO) may need additional mapping.
+4. **Disease ID Format**: Disease IDs come from any vocabulary Open Targets uses, mostly MONDO, and can be passed back as they are returned (changed by spec 016). Open Targets retires IDs: `EFO_0000616` is now `MONDO_0005070`, and filtering by the old one finds nothing.
 
 5. **Performance Expectations**: Assumes GraphQL API response times are similar to REST APIs (<2s for 95% of queries). Will be validated in performance tests.
 
