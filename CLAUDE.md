@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 930+ tests (667 unit + 370 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 1,070+ tests (700 unit + 370 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,7 +78,7 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (667 tests, no network)
+uv run pytest -m unit -v                              # Unit tests (700 tests, no network)
 uv run pytest -m integration -v                       # Integration tests (370 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
@@ -153,17 +153,13 @@ Per the FastMCP documentation, only the `source` field is required. The `environ
 
 ### Deploying to FastMCP Cloud
 
-Deployment is managed via the **Prefect Horizon web UI** at [horizon.prefect.io](https://horizon.prefect.io).
-There is no `fastmcp deploy` or `fastmcp auth` CLI command in FastMCP 2.x — deployment is web-UI-only.
+Follow `docs/deploy-runbook.md`. In short:
 
-1. Go to [horizon.prefect.io](https://horizon.prefect.io) and sign in with GitHub
-2. Create a new server deployment pointing to this repo with entrypoint:
-   ```
-   src/biosciences_mcp/servers/gateway.py:mcp
-   ```
-3. Set secrets in the Horizon console UI: `BIOGRID_API_KEY`, `NCBI_API_KEY`
-4. Set the server name to `biosciences-mcp` in the UI — this determines the subdomain
-5. Endpoint after deployment: `https://biosciences-mcp.fastmcp.app/mcp`
+- `python scripts/horizon_deploy.py inspect` shows what is live and whether merges deploy automatically. **If auto-deploy is `ON`, merging to `main` is a production release.**
+- `python scripts/horizon_deploy.py deploy --sha <commit>` is a dry run. Adding `--yes` changes production, so ask the owner first.
+- `uv run python scripts/verify_deployment.py` checks the live answers. It only reads.
+
+To create the project from scratch, use the [Horizon console](https://horizon.prefect.io): entrypoint `src/biosciences_mcp/servers/gateway.py:mcp`, server name `biosciences-mcp` (it sets the subdomain), and secrets `BIOGRID_API_KEY` and `NCBI_API_KEY`.
 
 ### Running E2E Tests Against Cloud
 

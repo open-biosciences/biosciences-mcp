@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**930+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,070+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -506,7 +506,7 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`.
 
-Marker totals on 2026-12-27: `unit` 667 (563 + 104 contract), `integration` 370
+Marker totals on 2026-12-27: `unit` 700 (596 + 104 contract), `integration` 370
 (300 + 70 contract), `e2e` 4.
 
 ---
