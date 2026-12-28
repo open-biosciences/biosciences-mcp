@@ -155,7 +155,7 @@ Per the FastMCP documentation, only the `source` field is required. The `environ
 
 Follow `docs/deploy-runbook.md`. In short:
 
-- `python scripts/horizon_deploy.py inspect` shows what is live and whether merges deploy automatically. **If auto-deploy is `ON`, merging to `main` is a production release.**
+- `python scripts/horizon_deploy.py inspect` shows what is live and whether merges deploy automatically. **If auto-deploy is `ON`, and the Prefect GitHub app is active on the organization, merging to `main` is a production release.**
 - `python scripts/horizon_deploy.py deploy --sha <commit>` is a dry run. Adding `--yes` changes production, so ask the owner first.
 - `uv run python scripts/verify_deployment.py` checks the live answers. It only reads.
 

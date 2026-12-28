@@ -162,6 +162,7 @@ def cmd_inspect(a):
         f"auto-deploy on merge: {'ON' if on else 'off'}  {json.dumps(redact(tracking.get('selector')))}"
     )
     print(f"preview build per PR: {'ON' if policy.get('createAutomatically') else 'off'}")
+    print("(as configured; neither runs while the Prefect GitHub app is suspended)")
     print("\nlast versions:")
     for v in items(api("GET", base + "/versions", query={"limit": a.limit})):
         side, rev = rev_of(v)

@@ -22,7 +22,11 @@ This needs `HORIZON_API_KEY` (or `FASTMCP_API_KEY`) in the environment. Never pu
 | `ON` | Builds and deploys `main` | Treat every merge as a release. Go to step 4 |
 | `off` | Nothing | Deploy by hand: steps 2 to 4 |
 
-On 2026-12-27 both auto-deploy and preview builds for each PR were **on**. Check this every time, because it can be changed in Horizon. The script never changes it.
+On 2026-12-27 both auto-deploy and preview builds for each PR were **on**. Check this every time, because it can be changed. The script never changes it.
+
+These settings only work while the Prefect GitHub app is active on the **`open-biosciences` organization**. GitHub installs apps separately for each account, so suspending the app on a personal account does not affect this project. To see what really happens, compare the newest version's time in `inspect` with the last merge: an automatic build starts within seconds.
+
+To stop automatic builds, an owner can suspend the app for the organization, which affects every repository it covers, or turn off tracking and PR builds for this project in Horizon.
 
 ## 2. Before deploying
 
