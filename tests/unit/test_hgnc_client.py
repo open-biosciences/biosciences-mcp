@@ -102,6 +102,51 @@ class TestSearchRanking:
         assert [c.symbol for c in result.items] == ["TP53", "PURPL"]
         assert result.pagination.total_count == 2
 
+    async def test_a_broad_search_does_not_compare_every_alias_match_with_every_gene(self):
+        # "tumor protein p53" has 13,846 matches, and doing that froze the server for seconds.
+        # Steps are counted because a time limit would be flaky: reads of a record, and hashes
+        # and comparisons of an ID.
+        steps = 0
+
+        class CountedId(str):
+            def __hash__(self) -> int:
+                nonlocal steps
+                steps += 1
+                return super().__hash__()
+
+            def __str__(self) -> str:
+                return self  # str(id) would otherwise give a plain, uncounted copy
+
+            def __eq__(self, other: object) -> bool:
+                nonlocal steps
+                steps += 1
+                return super().__eq__(other)
+
+        class CountedDoc(dict[str, Any]):
+            def get(self, *args: Any) -> Any:
+                nonlocal steps
+                steps += 1
+                return super().get(*args)
+
+            def __getitem__(self, key: str) -> Any:
+                nonlocal steps
+                steps += 1
+                return super().__getitem__(key)
+
+        class Answer(httpx.Response):
+            def json(self, **kwargs: Any) -> Any:
+                docs = super().json(**kwargs)["response"]["docs"]
+                counted = [CountedDoc(d, hgnc_id=CountedId(d["hgnc_id"])) for d in docs]
+                return _found(*counted)
+
+        docs = _numbered(1050)
+        client = _client(
+            Answer(200, json=_found(*docs[:1000])), alias=Answer(200, json=_found(*docs[950:]))
+        )
+        result = await _search(client, "gene")
+        assert result.pagination.total_count == 1050
+        assert 1100 <= steps <= 10 * 1100  # was over 100,000
+
     async def test_scores_fall_with_position_and_stop_at_the_floor(self):
         scores = [c.score for c in (await _search(_client(_found(*_numbered(25))), "gene")).items]
         assert scores[:3] == [0.95, 0.9, 0.85]

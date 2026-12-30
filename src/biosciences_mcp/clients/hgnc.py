@@ -166,14 +166,8 @@ class HGNCClient(LifeSciencesClient):
             total_count = data.get("response", {}).get("numFound", len(general_docs))
 
             # Adjust total_count for alias matches not in general results
-            new_alias_count = len(
-                [
-                    d
-                    for d in alias_docs
-                    if str(d.get("hgnc_id")) not in {str(g.get("hgnc_id")) for g in general_docs}
-                ]
-            )
-            total_count += new_alias_count
+            general_ids = {str(d.get("hgnc_id")) for d in general_docs}
+            total_count += sum(str(d.get("hgnc_id")) not in general_ids for d in alias_docs)
 
             # Check for ambiguous results
             if total_count > self.AMBIGUOUS_THRESHOLD and len(query.strip()) < 3:

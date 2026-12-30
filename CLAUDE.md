@@ -8,7 +8,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 | Server | Version | Tests | Status |
 |--------|---------|-------|--------|
-| HGNC | v0.1.0 | 108 | ✅ Complete |
+| HGNC | v0.1.0 | 109 | ✅ Complete |
 | UniProt | v0.1.0 | 12 | ✅ Complete |
 | ChEMBL | v0.1.0 | 62 | ✅ Complete |
 | Open Targets | v0.1.0 | 43 | ✅ Complete |
@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 1,270+ tests (896 unit + 374 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 1,270+ tests (897 unit + 374 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,7 +78,7 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (896 tests, no network)
+uv run pytest -m unit -v                              # Unit tests (897 tests, no network)
 uv run pytest -m integration -v                       # Integration tests (374 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
