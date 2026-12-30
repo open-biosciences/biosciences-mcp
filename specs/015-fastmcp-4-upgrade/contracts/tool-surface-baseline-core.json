@@ -1,5 +1,5 @@
 {
- "captured_with": "fastmcp 2.14.5 (core main e3a1183, 2026-12-30; six descriptions changed since 072f47d, see evidence/core-3.4.7-retest-2026-12-30/README.md)",
+ "captured_with": "fastmcp 2.14.5 (core main e3a1183, 2026-12-30; six descriptions changed since 072f47d, see evidence/core-3.4.7-retest-2026-12-30/README.md; the indications guidance of chembl_get_compound and chembl_get_compounds_batch added 2026-12-30 with its fix)",
  "fields": "description; params{type, required, default, description, constraints}; output_schema (-dereferenced); wrap_result (x-fastmcp-wrap-result); annotations; meta.tags (from _meta.fastmcp or _meta._fastmcp)",
  "generator": "specs/015-fastmcp-4-upgrade/research/surface-tools/project_surface.py",
  "tools": {
@@ -173,7 +173,7 @@
   },
   "chembl_get_compound": {
    "annotations": null,
-   "description": "Get complete compound record by ChEMBL CURIE.\n\nReturns full Agentic Biolink entity with cross-references.\nRequires resolved CURIE from search_compounds.\n\nArgs:\n    chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').\n    slim: If true, return minimal fields for token efficiency.\n\nReturns:\n    Compound record with cross_references, or ErrorEnvelope on failure.",
+   "description": "Get complete compound record by ChEMBL CURIE.\n\nReturns full Agentic Biolink entity with cross-references.\nRequires resolved CURIE from search_compounds.\n\n`indications` lists conditions the compound is approved for or was tested on in clinical\ntrials. It comes from a second lookup. If it is missing from a full record, that lookup\nfailed and the indications are unknown: call again later. An empty list means that ChEMBL\nlists none for this ID.\n\nArgs:\n    chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').\n    slim: If true, return minimal fields for token efficiency.\n          These do not include `indications`.\n\nReturns:\n    Compound record with cross_references, or ErrorEnvelope on failure.",
    "meta": {
     "tags": []
    },
@@ -224,7 +224,7 @@
   },
   "chembl_get_compounds_batch": {
    "annotations": null,
-   "description": "Batch lookup for multiple compounds to prevent thread pool exhaustion.\n\nUse this for bulk operations instead of calling get_compound repeatedly.\n\nArgs:\n    chembl_ids: List of ChEMBL CURIEs (e.g., ['CHEMBL:25', 'CHEMBL:941']).\n    slim: If true (default), return minimal fields to reduce tokens.\n\nReturns:\n    List of Compound records, or ErrorEnvelope on failure.",
+   "description": "Batch lookup for multiple compounds to prevent thread pool exhaustion.\n\nUse this for bulk operations instead of calling get_compound repeatedly.\n\nRecords never include `indications`, because this tool does not look them up. Call\nget_compound for them.\n\nArgs:\n    chembl_ids: List of ChEMBL CURIEs (e.g., ['CHEMBL:25', 'CHEMBL:941']).\n    slim: If true (default), return minimal fields to reduce tokens.\n\nReturns:\n    List of Compound records, or ErrorEnvelope on failure.",
    "meta": {
     "tags": []
    },

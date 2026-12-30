@@ -10,7 +10,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 |--------|---------|-------|--------|
 | HGNC | v0.1.0 | 109 | ✅ Complete |
 | UniProt | v0.1.0 | 12 | ✅ Complete |
-| ChEMBL | v0.1.0 | 62 | ✅ Complete |
+| ChEMBL | v0.1.0 | 97 | ✅ Complete |
 | Open Targets | v0.1.0 | 43 | ✅ Complete |
 | DrugBank | v0.1.0 | 33 | ⛔ Blocked (API key required) |
 | STRING | v0.1.0 | 124 | ✅ Complete |
@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 1,410+ tests (1,041 unit + 374 integration + 4 e2e; the `contract` marker selects 312 cases inside those: 242 unit, including the 138-case tool-surface guard, and 70 wire-level integration)**
+**Total: 12 active servers, 1,430+ tests (1,057 unit + 374 integration + 4 e2e; the `contract` marker selects 312 cases inside those: 242 unit, including the 138-case tool-surface guard, and 70 wire-level integration)**
 
 **Framework:** FastMCP `>=3.4.7,<3.4.19` (spec 015). Horizon ignores `uv.lock` and installs the newest version allowed, so the cap is the newest version tested here: retest before raising it. The platform range (`>=3.4.7,<3.5`) and its known-bad versions are governed by ADR-009 (`docs/adr/proposed/adr-009-v0.1.md`), and `tests/unit/test_framework_version_policy.py` enforces them. FastMCP 4.x is not yet supported (ADR-009 §2.2).
 
@@ -80,7 +80,7 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (1,041 tests, no network; CI runs this tier)
+uv run pytest -m unit -v                              # Unit tests (1,057 tests, no network; CI runs this tier)
 uv run pytest -m integration -v                       # Integration tests (374 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # Serialisation contract + tool-surface guard (242, no network)
@@ -141,7 +141,7 @@ Spec Kit v1.0.4 (upgraded 2026-09-03, AGE-702). Commands are skills under `.clau
 - **Open Targets disease IDs**: accept any vocabulary and never list them in a check (spec 016). Open Targets retires IDs, and filtering by a retired one returns an empty list, not an error: `EFO_0000616` is now `MONDO_0005070`. Use current IDs in examples.
 - **ClinicalTrials.gov**: Cloudflare has blocked Python httpx clients (403) in the past; on 2026-12-26 httpx worked locally and from the deployed gateway. Live tests probe once per run (`check_clinicaltrials_available`) and skip only on a 429 that outlasts its retries (ADR-007 §2(e)); a 403, an outage or any other error fails. Parsing tests use recorded responses in `tests/fixtures/clinicaltrials/`; the field mapping is `specs/013-clinicaltrials-mcp-server/data-model.md`.
 - **DrugBank**: Requires commercial API key. Implementation complete, integration tests skip without key.
-- **ChEMBL**: Frequently returns 500 errors. Use Open Targets `knownDrugs` GraphQL as fallback.
+- **ChEMBL**: Frequently returns 500 errors. Use Open Targets `knownDrugs` GraphQL as fallback. `indications` comes from a second call: when it fails, or is not made (slim and batch), the key is left out. Never fill in `[]`, which means that ChEMBL lists none. The list includes conditions still in clinical trials, not only approved uses.
 
 ## FastMCP Deployment
 

@@ -32,6 +32,11 @@
           "inchi": {"type": ["string", "null"]},
           "canonical_name": {"type": ["string", "null"]},
           "synonyms": {"type": "array", "items": {"type": "string"}},
+          "indications": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Approved or in clinical trials (Mesh headings). Empty if ChEMBL lists none. Missing if the lookup failed, and in slim mode"
+          },
           "cross_references": {
             "type": "object",
             "description": "22-key registry (omit keys if no mapping exists)"
