@@ -5,9 +5,10 @@ phase: strict
 protocol: Fuzzy-to-Fact Phase 2
 
 description: |
-  Get protein-protein interaction network for a STRING protein identifier.
+  Get the strongest protein-protein interactions of a STRING protein identifier.
   Requires resolved STRING CURIE from search_proteins().
-  Returns interactions with 7 evidence channel scores.
+  Returns interactions with 7 evidence channel scores. Every interaction involves the
+  protein asked for. They are sorted by combined score; equal scores keep STRING's order.
 
 inputs:
   string_id:

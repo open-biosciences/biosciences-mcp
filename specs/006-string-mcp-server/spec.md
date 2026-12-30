@@ -42,7 +42,7 @@ As a systems biology researcher, once I have identified the correct STRING ident
 3. **Given** a researcher needs evidence breakdown, **When** they retrieve interactions, **Then** each interaction includes 7 evidence channel scores (nscore, fscore, pscore, ascore, escore, dscore, tscore)
 4. **Given** a researcher provides an invalid STRING CURIE format, **When** they request "9606.ENSP00000269305" (missing prefix), **Then** the system returns error code UNRESOLVED_ENTITY with recovery hint
 5. **Given** a researcher requests a non-existent protein, **When** they lookup an invalid STRING ID, **Then** the system returns error code ENTITY_NOT_FOUND
-6. **Given** a researcher wants to limit results, **When** they set limit=10, **Then** only the top 10 interactions by combined score are returned
+6. **Given** a researcher wants to limit results, **When** they set limit=10, **Then** only the protein's own top 10 interactions by combined score are returned, without links between two of its partners. Equal scores keep the order STRING sends them in
 
 ---
 
@@ -138,7 +138,7 @@ As a systems biology researcher, when I encounter errors during STRING queries (
 | Endpoint | Purpose |
 |----------|---------|
 | `/json/resolve` | Resolve gene symbols to STRING identifiers |
-| `/json/network` | Get interaction network with evidence scores |
+| `/json/interaction_partners` | Get the protein's own interactions with evidence scores, strongest first |
 | `/json/get_link` | Generate network visualization URL |
 
 ### Models Implemented

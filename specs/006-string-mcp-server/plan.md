@@ -133,7 +133,7 @@ No Constitution violations. Implementation follows all principles:
 
 ### Research Tasks
 
-1. **STRING API Endpoints** (`/json/resolve`, `/json/network`, `/json/get_link`)
+1. **STRING API Endpoints** (`/json/resolve`, `/json/interaction_partners`, `/json/get_link`)
    - Resolve endpoint: Maps gene symbols to STRING protein IDs
    - Network endpoint: Returns interactions with 7 evidence scores
    - Image URL generation: High-res network visualization

@@ -230,7 +230,10 @@ class STRINGClient(LifeSciencesClient):
         required_score: int | None = None,
         limit: int = 10,
     ) -> InteractionNetwork | ErrorEnvelope:
-        """Get protein-protein interactions by STRING CURIE (Phase 2 of Fuzzy-to-Fact).
+        """Get a protein's strongest interactions by STRING CURIE (Phase 2 of Fuzzy-to-Fact).
+
+        Every interaction returned involves the protein asked for, strongest first. Equal
+        scores keep STRING's own order (spec 006, US2/AC6).
 
         Note: STRING API uses 0-1000 scale for filtering (required_score parameter),
         but returns confidence scores normalized to 0-1 range in the response.
@@ -239,7 +242,7 @@ class STRINGClient(LifeSciencesClient):
             string_id: STRING CURIE in format 'STRING:<taxid>.ENSP<id>'.
             required_score: Minimum combined score threshold (0-1000, default 400).
                            Used to filter interactions; higher = more confident.
-            limit: Maximum interactions to return (enforced client-side).
+            limit: Maximum interactions to return.
 
         Returns:
             InteractionNetwork with interactions (scores normalized 0-1), or ErrorEnvelope.
@@ -253,7 +256,7 @@ class STRINGClient(LifeSciencesClient):
         required_score = required_score or self.DEFAULT_SCORE_THRESHOLD
 
         try:
-            # Get interactions
+            # /network would also return the links between two partners (#31)
             params = {
                 "identifiers": protein_id,
                 "species": self.species,
@@ -261,7 +264,7 @@ class STRINGClient(LifeSciencesClient):
                 "limit": limit,
                 "format": "json",
             }
-            response = await self._rate_limited_get("/json/network", params)
+            response = await self._rate_limited_get("/json/interaction_partners", params)
 
             if response.status_code == 429:
                 return ErrorEnvelope.rate_limited()
@@ -315,10 +318,10 @@ class STRINGClient(LifeSciencesClient):
                 )
                 interactions.append(interaction)
 
-            # Client-side truncation (NFR-003): STRING API ignores limit parameter
-            # Truncate to requested limit to prevent token exhaustion
-            if len(interactions) > limit:
-                interactions = interactions[:limit]
+            # STRING documents this order and limit; enforce them here too (US2/AC6, NFR-003).
+            # The sort is stable, so ties stay in STRING's order.
+            interactions.sort(key=lambda i: i.score, reverse=True)
+            interactions = interactions[:limit]
 
             # Build network image URL
             network_image_url = self._build_network_image_url(protein_id, taxon_id, limit)
