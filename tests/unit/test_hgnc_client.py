@@ -102,6 +102,34 @@ class TestSearchRanking:
         assert [c.symbol for c in result.items] == ["TP53", "PURPL"]
         assert result.pagination.total_count == 2
 
+    async def test_work_grows_with_the_sum_of_the_two_answers_not_their_product(self):
+        # "tumor protein p53" has 13,846 matches. Reading them all again for each alias match
+        # froze the server for seconds. Reads are counted because a time limit would be flaky.
+        reads = 0
+
+        class CountedDoc(dict[str, Any]):
+            def get(self, *args: Any) -> Any:
+                nonlocal reads
+                reads += 1
+                return super().get(*args)
+
+            def __getitem__(self, key: str) -> Any:
+                nonlocal reads
+                reads += 1
+                return super().__getitem__(key)
+
+        class Answer(httpx.Response):
+            def json(self, **kwargs: Any) -> Any:
+                return _found(*map(CountedDoc, super().json(**kwargs)["response"]["docs"]))
+
+        docs = _numbered(1050)
+        client = _client(
+            Answer(200, json=_found(*docs[:1000])), alias=Answer(200, json=_found(*docs[950:]))
+        )
+        result = await _search(client, "gene")
+        assert result.pagination.total_count == 1050
+        assert 1100 <= reads <= 5 * 1100  # was over 100,000
+
     async def test_scores_fall_with_position_and_stop_at_the_floor(self):
         scores = [c.score for c in (await _search(_client(_found(*_numbered(25))), "gene")).items]
         assert scores[:3] == [0.95, 0.9, 0.85]
