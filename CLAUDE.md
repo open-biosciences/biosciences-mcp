@@ -8,12 +8,12 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 | Server | Version | Tests | Status |
 |--------|---------|-------|--------|
-| HGNC | v0.1.0 | 90 | ✅ Complete |
+| HGNC | v0.1.0 | 99 | ✅ Complete |
 | UniProt | v0.1.0 | 12 | ✅ Complete |
 | ChEMBL | v0.1.0 | 62 | ✅ Complete |
 | Open Targets | v0.1.0 | 43 | ✅ Complete |
 | DrugBank | v0.1.0 | 33 | ⛔ Blocked (API key required) |
-| STRING | v0.1.0 | 114 | ✅ Complete |
+| STRING | v0.1.0 | 119 | ✅ Complete |
 | BioGRID | v0.1.0 | 65 | ✅ Complete |
 | Ensembl | v0.1.0 | 86 | ✅ Complete |
 | Entrez | v0.1.0 | 58 | ✅ Complete |
@@ -22,7 +22,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
 | ClinicalTrials.gov | v0.1.0 | 49 | ✅ Complete |
 
-**Total: 12 active servers, 1,240+ tests (872 unit + 370 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
+**Total: 12 active servers, 1,250+ tests (882 unit + 374 integration + 4 e2e; the `contract` marker selects the 174-case wire-level ADR-001 tier inside those)**
 
 ## Architecture (ADR-001 v1.4)
 
@@ -78,8 +78,8 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (872 tests, no network)
-uv run pytest -m integration -v                       # Integration tests (370 tests)
+uv run pytest -m unit -v                              # Unit tests (882 tests, no network)
+uv run pytest -m integration -v                       # Integration tests (374 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract (104, no network)
 uv run pytest -m "contract and integration" -v        # ADR-001 wire contract per server (70, network)
@@ -127,6 +127,8 @@ Spec Kit v1.0.4 (upgraded 2026-09-03, AGE-702). Commands are skills under `.clau
 
 ## Known Issues
 
+- **HGNC names**: HGNC `/search` returns no gene name, and `/fetch` takes one ID per request. `search_genes` therefore looks up the first 10 names on each page and omits `name` on the other rows, as it does when a lookup fails. Never fill in `""`.
+- **STRING order**: many partners tie at the top score (TP53 has dozens at 0.999), and `get_interactions` keeps STRING's own order among them. With `limit=10`, TP53's list does not reach MDM2.
 - **Serialisation (ADR-001 §4)**: every entity model MUST inherit `OmitNoneModel` from `models/base.py`. FastMCP never calls `model_dump()`, so `model_dump` overrides and `ConfigDict(exclude_none=True)` do not reach the wire; `tests/contract/` fails on either. `PaginationEnvelope` stays on `BaseModel` (§8 allows null `cursor`/`total_count`); `ErrorDetail` is `OmitNoneModel` so `invalid_input` is omitted when absent.
 - **Tool parameter constraints (ADR-001 §3)**: never put a CURIE `pattern=` on a `@mcp.tool` parameter. FastMCP validates arguments before the tool body runs and returns a pydantic string instead of the ErrorEnvelope (IUPHAR did this until AGE-695); validate in the client and return `UNRESOLVED_ENTITY`. `tests/contract/` fails on this.
 - **Cross-reference values (ADR-001 Appendix A)**: build every `cross_references` value through `normalize_xref(key, value)` in `models/cross_references.py`; never hand-prefix or strip identifiers in a client. The registry form is bare local ids except for prefixed keys (`hgnc`, `orphanet`, `ucsc`, `pubmed`, `mondo`, `efo`).
