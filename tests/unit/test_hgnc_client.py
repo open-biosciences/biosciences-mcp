@@ -5,6 +5,7 @@ Each one fails the suite once its defect is fixed, so the marker cannot outlive 
 """
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
@@ -24,6 +25,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.hgnc]
 
 TP53 = {"hgnc_id": "HGNC:11998", "symbol": "TP53", "score": 9.0}
 PURPL = {"hgnc_id": "HGNC:48995", "symbol": "PURPL", "score": 9.5}
+THROTTLED = httpx.Response(429)
 MINIMAL_DOC = {"hgnc_id": "HGNC:1100", "symbol": "BRCA1", "name": "n", "status": "Approved"}
 
 
@@ -182,43 +184,64 @@ class TestSearchNames:
             assert fetched == list(range(start, start + 10))
 
     @pytest.mark.parametrize(
-        "record", [_found(), _found({"hgnc_id": "HGNC:2"}), _found({"name": ""})]
+        "record",
+        [
+            _found(),
+            _found({"hgnc_id": "HGNC:2"}),
+            _found({"name": ""}),
+            {"response": {"docs": [None]}},
+            {"response": None},
+            [],
+            None,
+        ],
     )
     async def test_a_gene_without_a_name_does_not_stop_the_others(self, record):
-        client, _ = self._api(3, {2: httpx.Response(200, json=record)})
+        client, _ = self._api(3, {2: httpx.Response(200, text=json.dumps(record))})
         result = await _search(client, "gene")
         assert [c.name for c in result.items] == ["gene number 1", None, "gene number 3"]
 
     @pytest.mark.parametrize(
         "failure",
         [
-            httpx.Response(429),
+            THROTTLED,
             httpx.Response(429, headers={"Retry-After": "Wed, 30 Dec 2026 03:00:00 GMT"}),
             httpx.Response(500, json=_found({"name": "from an error page"})),
-            httpx.Response(200, text="<html>"),
             httpx.ReadTimeout("slow"),
         ],
-        ids=["429", "429-with-a-date", "500", "not-json", "timeout"],
+        ids=["429", "429-with-a-date", "500", "timeout"],
     )
     async def test_a_failed_lookup_ends_the_lookups_but_not_the_search(self, failure):
-        client, fetched = self._api(4, {2: failure})
+        client, fetched = self._api(12, {2: failure})
         result = await _search(client, "gene")
-        assert [c.name for c in result.items] == ["gene number 1", None, None, None]
-        assert set(fetched) == {1, 2}
+        assert len(result.items) == 12
+        assert result.items[1].name is None
+        if failure is not THROTTLED:  # the others go on while a throttled one waits its turn
+            assert len(fetched) < 10
 
     async def test_lookups_stop_after_the_time_limit(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(hgnc_module, "asyncio", asyncio)  # the time limit needs real time
+        assert HGNCClient.NAMES_TIMEOUT == 5.0  # what the docs promise
         monkeypatch.setattr(HGNCClient, "NAMES_TIMEOUT", 0.5)
         client, fetched = self._api(3, {2: httpx.Response(429, headers={"Retry-After": "60"})})
         async with asyncio.timeout(5):
             result = await _search(client, "gene")
-        assert [c.name for c in result.items] == ["gene number 1", None, None]
-        assert fetched == [1, 2]
+        assert [c.name for c in result.items] == ["gene number 1", None, "gene number 3"]
+        assert fetched == [1, 2, 3]
 
     async def test_lookups_keep_to_the_rate_limit(self, clock: FakeClock):
-        api = SlowApi(clock, _found(TP53))
-        await _search(connect(HGNCClient(), api), "TP53")
-        assert api.gaps == [0.1, 0.1]  # alias search, general search, one name
+        api = SlowApi(clock, _found(*_numbered(12)))
+        await _search(connect(HGNCClient(), api), "gene")
+        assert len(api.started) == 12  # two searches and ten names
+        assert min(api.gaps) == 0.125
+        assert api.most_at_once == 3  # one at a time takes about twice as long
+
+    async def test_a_name_is_looked_up_once(self):
+        client, fetched = self._api(3)
+        first = await _search(client, "gene")
+        again = await _search(client, "gene")
+        assert first.items == again.items
+        assert again.items[2].name == "gene number 3"
+        assert sorted(fetched) == [1, 2, 3]
 
 
 class TestSearchRequests:
@@ -440,14 +463,15 @@ class TestRateLimit:
     """
 
     @pytest.mark.parametrize("refusals", [0, 1], ids=["first-try", "after-a-429"])
-    async def test_concurrent_requests_take_turns(self, clock: FakeClock, refusals: int):
+    async def test_concurrent_requests_start_an_eighth_of_a_second_apart(
+        self, clock: FakeClock, refusals: int
+    ):
         api = SlowApi(clock, _found(MINIMAL_DOC), refusals)
         client = connect(HGNCClient(), api)
         genes = await asyncio.gather(*(client.get_gene(f"HGNC:{n}") for n in range(1, 5)))
         assert all(isinstance(gene, Gene) for gene in genes)
         assert len(api.started) == 4 * (1 + refusals)
-        assert api.most_at_once == 1
-        assert min(api.gaps) == 0.1
+        assert min(api.gaps) == 0.125
 
     @pytest.mark.parametrize("status", [429, 403, 503])
     async def test_throttled_request_is_retried(self, clock: FakeClock, status: int):

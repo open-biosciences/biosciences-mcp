@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**1,250+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,270+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -486,11 +486,11 @@ def check_api_available():
 
 | Server | Unit | Integration | Total | Status |
 |--------|------|-------------|-------|--------|
-| HGNC | 94 | 7 | 101 | ✅ |
+| HGNC | 98 | 7 | 105 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
 | ChEMBL | 42 | 20 | 62 | ✅ |
 | Open Targets | 32 | 11 | 43 | ✅ |
-| STRING | 104 | 15 | 119 | ✅ |
+| STRING | 109 | 15 | 124 | ✅ |
 | BioGRID | 48 | 17 | 65 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |
 | Entrez | 38 | 20 | 58 | ✅ |
@@ -498,7 +498,7 @@ def check_api_available():
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
 | ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **552** | **225** | **777+** | |
+| **Total** | **561** | **225** | **786+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
@@ -506,7 +506,7 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`.
 
-Marker totals on 2026-12-29: `unit` 884 (780 + 104 contract, 17 of them expected failures), `integration` 374
+Marker totals on 2026-12-29: `unit` 893 (789 + 104 contract, 17 of them expected failures), `integration` 374
 (304 + 70 contract), `e2e` 4.
 
 ---

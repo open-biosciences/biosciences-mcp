@@ -50,6 +50,7 @@ class STRINGClient(LifeSciencesClient):
     DEFAULT_SCORE_THRESHOLD = 400  # Medium confidence (STRING uses 0-1000)
     MAX_RETRIES = 3
     AMBIGUOUS_THRESHOLD = 100
+    MAX_INTERACTIONS = 10_000  # Spec 006, NFR-003
 
     def __init__(self, species: int = DEFAULT_SPECIES) -> None:
         """Initialize the STRING client.
@@ -242,7 +243,7 @@ class STRINGClient(LifeSciencesClient):
             string_id: STRING CURIE in format 'STRING:<taxid>.ENSP<id>'.
             required_score: Minimum combined score threshold (0-1000, default 400).
                            Used to filter interactions; higher = more confident.
-            limit: Maximum interactions to return.
+            limit: Maximum interactions to return (1-10,000).
 
         Returns:
             InteractionNetwork with interactions (scores normalized 0-1), or ErrorEnvelope.
@@ -254,6 +255,7 @@ class STRINGClient(LifeSciencesClient):
         # Extract protein ID from CURIE
         protein_id = string_id.replace("STRING:", "")
         required_score = required_score or self.DEFAULT_SCORE_THRESHOLD
+        limit = max(1, min(self.MAX_INTERACTIONS, limit))
 
         try:
             # /network would also return the links between two partners (#31)

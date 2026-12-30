@@ -9,6 +9,7 @@ import pytest
 from biosciences_mcp.clients import HGNCClient
 from biosciences_mcp.models.envelopes import ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.gene import Gene
+from tests.utils import skip_if_rate_limited
 
 
 @pytest.mark.integration
@@ -26,6 +27,7 @@ class TestHGNCClientIntegration:
     async def test_search_genes_brca1(self, client: HGNCClient):
         """Test fuzzy search for BRCA1."""
         result = await client.search_genes("BRCA1")
+        skip_if_rate_limited(result)
 
         assert isinstance(result, PaginationEnvelope)
         assert len(result.items) > 0

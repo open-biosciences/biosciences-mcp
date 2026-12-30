@@ -254,7 +254,7 @@ Expected task categories:
 
 ### Known Issues
 
-**NFR-003: Max Interactions Limit Not Enforced**
+**NFR-003: Max Interactions Limit Not Enforced** (solved; `limit` is kept between 1 and 10,000, and `/json/interaction_partners` honours it)
 - **Issue**: STRING API ignores `limit` parameter, returns all interactions
 - **Example**: Requesting `limit=10000` for TP53 returns 153,955 interactions
 - **Test Status**: Marked `@pytest.mark.xfail(strict=True)` to document issue

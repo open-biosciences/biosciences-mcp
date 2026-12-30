@@ -13,6 +13,7 @@ from biosciences_mcp.models.envelopes import ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.interaction import (
     InteractionNetwork,
 )
+from tests.utils import skip_if_rate_limited
 
 
 @pytest.mark.integration
@@ -119,6 +120,8 @@ class TestSTRINGClientIntegration:
         """The limit keeps the protein's own strongest interactions (US2/AC6, #31)."""
         top = await client.get_interactions(string_id, required_score=required_score, limit=10)
         more = await client.get_interactions(string_id, required_score=required_score, limit=200)
+        skip_if_rate_limited(top)
+        skip_if_rate_limited(more)
 
         assert isinstance(top, InteractionNetwork)
         assert isinstance(more, InteractionNetwork)

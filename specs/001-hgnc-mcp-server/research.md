@@ -33,6 +33,8 @@
 - Amended 2026-12-29: the name that US1 asks for is only in `/fetch/`, which takes one ID per
   request. Naming all 50 candidates of a page would take 50 requests, so `search_genes` names
   the first 10 of each page, for at most 5 seconds, and leaves the name out of the rest.
+  It keeps the names it has looked up for as long as the process runs, so a name that HGNC
+  changes in that time stays old here. `get_gene` always asks HGNC.
 - Natural alignment with FR-001 (fuzzy) and FR-002 (strict)
 
 **Alternatives Considered**:
@@ -50,6 +52,8 @@
 
 **Implementation**:
 - Use `httpx` with connection pooling (single client instance)
+- Start requests at least 125 ms apart (8 a second, to stay clear of the limit) and let them
+  overlap. Until 2026-12-29 each request waited for the previous answer, about 3 a second
 - Add exponential backoff on 429/403 errors
 - Return RATE_LIMITED error envelope when throttled
 

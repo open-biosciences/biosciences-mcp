@@ -29,7 +29,7 @@ from biosciences_mcp.models.gene import (
 class HGNCClient(LifeSciencesClient):
     """HGNC REST API client implementing the Fuzzy-to-Fact protocol.
 
-    Rate limited to 10 requests/second per HGNC documentation.
+    Rate limited to 8 requests/second: HGNC allows 10 and may block an address that sends more.
     Uses exponential backoff on 429/403/503 errors.
 
     Can be used as a context manager:
@@ -38,17 +38,19 @@ class HGNCClient(LifeSciencesClient):
     """
 
     HGNC_BASE_URL = "https://rest.genenames.org"
-    RATE_LIMIT_DELAY = 0.1  # 10 req/s = 100ms between requests
+    RATE_LIMIT_DELAY = 0.125  # Seconds between the starts of two requests
     AMBIGUOUS_THRESHOLD = 100  # Max results before query is considered ambiguous
     SCORE_DECAY = 0.05  # Score reduction per position in results
     MAX_RETRIES = 3  # Maximum retry attempts on rate limiting
     NAMES_PER_PAGE = 10  # Each name costs one request
+    NAMES_AT_ONCE = 3  # So that simultaneous searches each get their top names
     NAMES_TIMEOUT = 5.0  # Seconds one search may spend on names
 
     def __init__(self) -> None:
         """Initialize the HGNC client."""
         super().__init__(base_url=self.HGNC_BASE_URL)
         self._last_request_time: float = 0.0
+        self._names: dict[str, str] = {}  # Full gene names looked up so far, by HGNC ID
         self._lock = asyncio.Lock()
 
     async def __aenter__(self) -> "HGNCClient":
@@ -61,11 +63,17 @@ class HGNCClient(LifeSciencesClient):
         """Exit context manager and cleanup resources."""
         await self.close()
 
+    async def _wait_for_turn(self) -> None:
+        """Start requests RATE_LIMIT_DELAY apart. They may overlap once started."""
+        async with self._lock:
+            loop = asyncio.get_event_loop()
+            wait = self._last_request_time + self.RATE_LIMIT_DELAY - loop.time()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            self._last_request_time = loop.time()
+
     async def _rate_limited_get(self, path: str) -> httpx.Response:
         """Make a rate-limited GET request with exponential backoff.
-
-        Implements proper rate limiting with the request inside the lock
-        to prevent race conditions.
 
         Args:
             path: API endpoint path.
@@ -73,39 +81,20 @@ class HGNCClient(LifeSciencesClient):
         Returns:
             HTTP response from the API.
         """
-        # Initial request with rate limiting
-        async with self._lock:
-            now = asyncio.get_event_loop().time()
-            elapsed = now - self._last_request_time
-            if elapsed < self.RATE_LIMIT_DELAY:
-                await asyncio.sleep(self.RATE_LIMIT_DELAY - elapsed)
-
-            response = await self._get(path)
-            self._last_request_time = asyncio.get_event_loop().time()
+        await self._wait_for_turn()
+        response = await self._get(path)
 
         # Exponential backoff on rate limit errors
         for attempt in range(self.MAX_RETRIES):
             if response.status_code not in (429, 403, 503):
                 break
 
-            # Calculate backoff time
             retry_after = response.headers.get("Retry-After")
             wait_time = int(retry_after) if retry_after else (2**attempt)
-
-            # Sleep OUTSIDE lock to allow other requests to proceed
             await asyncio.sleep(wait_time)
 
-            # Retry with lock - re-check time boundary to prevent thundering herd
-            async with self._lock:
-                # CRITICAL: Re-check timing after acquiring lock
-                # Other requests may have completed during our backoff sleep
-                now = asyncio.get_event_loop().time()
-                elapsed = now - self._last_request_time
-                if elapsed < self.RATE_LIMIT_DELAY:
-                    await asyncio.sleep(self.RATE_LIMIT_DELAY - elapsed)
-
-                response = await self._get(path)
-                self._last_request_time = asyncio.get_event_loop().time()
+            await self._wait_for_turn()
+            response = await self._get(path)
 
         return response
 
@@ -284,17 +273,33 @@ class HGNCClient(LifeSciencesClient):
         cannot be found is left out. The lookups end at the first failed request or after
         NAMES_TIMEOUT, so that a slow or busy HGNC does not hold up a finished search.
         """
+        remaining = iter(candidates)
+
+        async def work_through_remaining() -> None:
+            for candidate in remaining:
+                await self._add_name(candidate)
+
         try:
-            async with asyncio.timeout(self.NAMES_TIMEOUT):
-                for candidate in candidates:
-                    numeric_id = candidate.id.removeprefix("HGNC:")
-                    response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
-                    response.raise_for_status()
-                    docs = response.json().get("response", {}).get("docs", [])
-                    if docs:
-                        candidate.name = docs[0].get("name") or None
-        except (TimeoutError, httpx.HTTPError, ValueError):
+            async with asyncio.timeout(self.NAMES_TIMEOUT), asyncio.TaskGroup() as lookups:
+                for _ in range(self.NAMES_AT_ONCE):
+                    lookups.create_task(work_through_remaining())
+        except* (TimeoutError, httpx.HTTPError, ValueError):
             pass  # The search result stands without the remaining names
+
+    async def _add_name(self, candidate: SearchCandidate) -> None:
+        """Set the full name of one candidate, from an earlier lookup if there was one."""
+        if candidate.id not in self._names:
+            numeric_id = candidate.id.removeprefix("HGNC:")
+            response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
+            response.raise_for_status()
+            try:
+                name = response.json()["response"]["docs"][0]["name"]
+            except (LookupError, TypeError, ValueError):
+                return  # No such record, or no name in it
+            if not name:
+                return
+            self._names[candidate.id] = name
+        candidate.name = self._names[candidate.id]
 
     async def get_gene(self, hgnc_id: str) -> Gene | ErrorEnvelope:
         """Get complete gene record by HGNC CURIE (Phase 2 of Fuzzy-to-Fact).

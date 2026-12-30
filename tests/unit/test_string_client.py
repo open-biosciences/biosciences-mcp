@@ -285,6 +285,15 @@ class TestGetInteractions:
         network = await _network(_client(NETWORK), limit=3)
         assert network.interaction_count == len(network.interactions) == 3
 
+    @pytest.mark.parametrize(
+        "asked,used", [(-1, 1), (0, 1), (1, 1), (10_000, 10_000), (10_001, 10_000)]
+    )
+    async def test_limit_is_kept_within_bounds(self, asked, used):
+        seen: list[httpx.Request] = []
+        network = await _network(_client(NETWORK, seen), limit=asked)
+        assert seen[0].url.params["limit"] == str(used)
+        assert network.interaction_count == min(used, len(NETWORK))
+
     async def test_nothing_above_the_threshold_is_not_found(self):
         # STRING answers [] for a known protein with no link above the threshold.
         result = await _client([]).get_interactions(TP53, required_score=1000)
@@ -348,10 +357,11 @@ class TestGetInteractions:
 
     async def test_every_interaction_involves_the_protein_that_was_asked_for(self):
         def api(request: httpx.Request) -> httpx.Response:
-            # /interaction_partners leaves out the links between partners (#31).
+            # /interaction_partners sends the protein asked for on side A, and leaves out the
+            # links between partners (#31).
+            partners = [_edge("TP53", name, 0.999) for name in ("SIRT1", "MAPK1", "AURKA")]
             partners_only = request.url.path.endswith("/interaction_partners")
-            rows = [r for r in NETWORK if not partners_only or "TP53" in r["preferredName_B"]]
-            return httpx.Response(200, json=rows)
+            return httpx.Response(200, json=partners if partners_only else NETWORK)
 
         network = await _network(connect(STRINGClient(), api))
         assert network.interactions

@@ -91,9 +91,10 @@ async def get_interactions(
                         400 = medium confidence (default).
                         700 = high confidence.
                         900 = highest confidence.
-        limit: Maximum number of interactions to return (default 10). Well-studied proteins
-               have dozens of partners tied at the top score, in no meaningful order; raise
-               the limit to see them all.
+        limit: Maximum number of interactions to return (1-10,000, default 10). If
+               interaction_count equals the limit, there may be more: a partner missing from
+               the list is not proof of no interaction. Well-studied proteins have dozens of
+               partners tied at the top score, in no meaningful order.
 
     Returns:
         InteractionNetwork with interactions and evidence scores, or ErrorEnvelope on failure.
