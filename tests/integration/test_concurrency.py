@@ -27,6 +27,7 @@ class TestConcurrency:
         yield client
         await client.close()
 
+    @pytest.mark.timeout(120)  # 240 requests, one at a time: a search also looks up ten names
     async def test_concurrent_search_requests(self, client: HGNCClient):
         """Test 20 concurrent search requests complete without errors.
 

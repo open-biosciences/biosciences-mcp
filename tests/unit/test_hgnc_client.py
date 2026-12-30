@@ -116,11 +116,6 @@ class TestSearchRanking:
         assert (result.pagination.total_count, result.pagination.cursor) == (0, None)
 
     @pytest.mark.parametrize("slim", [False, True])
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="HGNC /search returns no name, and the client reports it as '' (seen live 2026-12-29)",
-    )
     async def test_a_name_is_never_reported_as_blank(
         self, slim, mock_hgnc_search_response, mock_hgnc_fetch_response
     ):
@@ -143,6 +138,75 @@ class TestSearchRanking:
         assert len(slim) < len(full)
 
 
+class TestSearchNames:
+    """HGNC /search returns no names, so each one is looked up with its own /fetch request."""
+
+    @staticmethod
+    def _api(
+        count: int, answers: dict[int, httpx.Response | Exception] | None = None
+    ) -> tuple[HGNCClient, list[int]]:
+        """A client for ``count`` genes, and the numbers of the genes it looks up.
+
+        ``answers`` replaces the record of some of the genes.
+        """
+        fetched: list[int] = []
+
+        def api(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path.startswith("/search/alias_symbol/"):
+                return httpx.Response(200, json=_found())
+            if path.startswith("/search/"):
+                return httpx.Response(200, json=_found(*_numbered(count)))
+            number = int(path.removeprefix("/fetch/hgnc_id/"))
+            fetched.append(number)
+            answer = (answers or {}).get(number)
+            if isinstance(answer, Exception):
+                raise answer
+            record = {"hgnc_id": f"HGNC:{number}", "name": f"gene number {number}"}
+            return answer or httpx.Response(200, json=_found(record))
+
+        return connect(HGNCClient(), api), fetched
+
+    async def test_first_ten_of_each_page_are_named_and_the_rest_omit_it(self):
+        client, fetched = self._api(24)
+        cursor = None
+        for start in (1, 13):
+            fetched.clear()
+            page = await _search(client, "gene", page_size=12, cursor=cursor)
+            cursor = page.pagination.cursor
+            rows = [c.model_dump() for c in page.items]
+            assert [r.get("name") for r in rows[:10]] == [
+                f"gene number {n}" for n in range(start, start + 10)
+            ]
+            assert ["name" in r for r in rows[10:]] == [False, False]
+            assert fetched == list(range(start, start + 10))
+
+    @pytest.mark.parametrize(
+        "record", [_found(), _found({"hgnc_id": "HGNC:2"}), _found({"name": ""})]
+    )
+    async def test_a_gene_without_a_name_does_not_stop_the_others(self, record):
+        client, _ = self._api(3, {2: httpx.Response(200, json=record)})
+        result = await _search(client, "gene")
+        assert [c.name for c in result.items] == ["gene number 1", None, "gene number 3"]
+
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            httpx.Response(429),
+            httpx.Response(429, headers={"Retry-After": "Wed, 30 Dec 2026 03:00:00 GMT"}),
+            httpx.Response(500),
+            httpx.Response(200, text="<html>"),
+            httpx.ReadTimeout("slow"),
+        ],
+        ids=["429", "429-with-a-date", "500", "not-json", "timeout"],
+    )
+    async def test_a_failed_lookup_ends_the_lookups_but_not_the_search(self, failure):
+        client, fetched = self._api(4, {2: failure})
+        result = await _search(client, "gene")
+        assert [c.name for c in result.items] == ["gene number 1", None, None, None]
+        assert set(fetched) == {1, 2}
+
+
 class TestSearchRequests:
     async def test_alias_and_general_searches_are_sent(self):
         seen: list[httpx.Request] = []
@@ -150,12 +214,13 @@ class TestSearchRequests:
         assert [str(r.url) for r in seen] == [
             "https://rest.genenames.org/search/alias_symbol/p53",
             "https://rest.genenames.org/search/p53",
+            "https://rest.genenames.org/fetch/hgnc_id/11998",
         ]
 
     async def test_spaces_are_encoded(self):
         seen: list[httpx.Request] = []
         await _search(_client(_found(TP53), seen=seen), "tumor protein p53")
-        assert seen[-1].url.raw_path == b"/search/tumor%20protein%20p53"
+        assert seen[1].url.raw_path == b"/search/tumor%20protein%20p53"
 
     @pytest.mark.parametrize("query", ["", "a", "  a  "])
     async def test_short_query_is_refused_without_a_request(self, query):

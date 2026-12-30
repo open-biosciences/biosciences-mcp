@@ -95,7 +95,7 @@ Lightweight gene representation for fuzzy search results.
 |-------|------|----------|-------------|
 | id | str | Yes | HGNC CURIE |
 | symbol | str | Yes | Official gene symbol |
-| name | str | Yes | Full gene name |
+| name | str | No | Full gene name. Looked up for the first 10 candidates of a page; omitted on the rest and when the lookup fails |
 | score | float | Yes | Relevance score (0.0-1.0) |
 
 **Slim Mode**: When `slim=True`, only these 4 fields are returned (~20 tokens).

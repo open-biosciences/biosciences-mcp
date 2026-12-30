@@ -34,6 +34,8 @@ class TestHGNCClientIntegration:
         brca1 = next((c for c in result.items if c.symbol == "BRCA1"), None)
         assert brca1 is not None
         assert brca1.id == "HGNC:1100"
+        assert brca1.name == "BRCA1 DNA repair associated"
+        assert all(c.name for c in result.items[:10])
 
     async def test_search_genes_pagination(self, client: HGNCClient):
         """Test pagination with a broad search."""
@@ -95,7 +97,11 @@ class TestHGNCClientIntegration:
 
         # Find TP53 in results
         tp53_candidate = next(
-            (c for c in search_result.items if "TP53" in c.symbol or "p53" in c.name.lower()),
+            (
+                c
+                for c in search_result.items
+                if "TP53" in c.symbol or "p53" in (c.name or "").lower()
+            ),
             None,
         )
         assert tp53_candidate is not None

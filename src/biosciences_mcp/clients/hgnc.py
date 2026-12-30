@@ -42,6 +42,7 @@ class HGNCClient(LifeSciencesClient):
     AMBIGUOUS_THRESHOLD = 100  # Max results before query is considered ambiguous
     SCORE_DECAY = 0.05  # Score reduction per position in results
     MAX_RETRIES = 3  # Maximum retry attempts on rate limiting
+    NAMES_PER_PAGE = 10  # Each name costs one request
 
     def __init__(self) -> None:
         """Initialize the HGNC client."""
@@ -120,6 +121,7 @@ class HGNCClient(LifeSciencesClient):
         1. First searches alias_symbol field for exact alias matches (boosted to score=1.0)
         2. Then searches general endpoint for symbol/name matches
         3. Merges results with alias matches prioritized
+        4. Looks up the full names of the first NAMES_PER_PAGE results on the page
 
         This ensures common aliases like "p53" resolve to TP53 first.
 
@@ -196,7 +198,6 @@ class HGNCClient(LifeSciencesClient):
                     candidate = SearchCandidate(
                         id=hgnc_id,
                         symbol=doc.get("symbol", ""),
-                        name=doc.get("name", ""),
                         score=1.0,  # Alias matches get perfect score
                     )
                     candidates.append(candidate)
@@ -225,7 +226,6 @@ class HGNCClient(LifeSciencesClient):
                     candidate = SearchCandidate(
                         id=hgnc_id,
                         symbol=symbol,
-                        name=doc.get("name", ""),
                         score=round(score, 2),
                     )
                     candidates.append(candidate)
@@ -238,6 +238,7 @@ class HGNCClient(LifeSciencesClient):
             page_start = offset
             page_end = offset + page_size
             page_items = candidates[page_start:page_end]
+            await self._add_names(page_items[: self.NAMES_PER_PAGE])
 
             # Create next cursor if more results available
             next_cursor = None
@@ -274,6 +275,24 @@ class HGNCClient(LifeSciencesClient):
         except Exception:
             pass  # Fall through on alias search failure
         return []
+
+    async def _add_names(self, candidates: list[SearchCandidate]) -> None:
+        """Look up the full name of each candidate, which HGNC /search does not return.
+
+        This takes one request per gene, because HGNC /fetch accepts a single ID. A name that
+        cannot be found is left out. The first failed request ends the lookups, so that the
+        search still answers promptly when HGNC is struggling.
+        """
+        for candidate in candidates:
+            try:
+                numeric_id = candidate.id.removeprefix("HGNC:")
+                response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
+                response.raise_for_status()
+                docs = response.json().get("response", {}).get("docs", [])
+            except (httpx.HTTPError, ValueError):
+                return
+            if docs:
+                candidate.name = docs[0].get("name") or None
 
     async def get_gene(self, hgnc_id: str) -> Gene | ErrorEnvelope:
         """Get complete gene record by HGNC CURIE (Phase 2 of Fuzzy-to-Fact).

@@ -30,6 +30,10 @@
 **Rationale**:
 - `/search/` returns `hgnc_id`, `symbol`, `score` — perfect for ranked candidates
 - `/fetch/` returns complete gene record with all cross-references
+- Amended 2026-12-29: the name that US1 asks for is only in `/fetch/`, which takes one ID per
+  request. Naming all 50 candidates of a page would take 50 requests, so `search_genes` names
+  the first 10 of each page and leaves the name out of the rest. A page of 10 or fewer is fully
+  named.
 - Natural alignment with FR-001 (fuzzy) and FR-002 (strict)
 
 **Alternatives Considered**:
