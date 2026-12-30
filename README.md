@@ -4,7 +4,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 ## Status
 
-**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 1,240+ tests (868 unit + 370 integration + 4 e2e, including a 174-case wire-level ADR-001 contract tier), unified gateway ready for FastMCP Cloud deployment.
+**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 1,240+ tests (872 unit + 370 integration + 4 e2e, including a 174-case wire-level ADR-001 contract tier), unified gateway ready for FastMCP Cloud deployment.
 
 ## What This Repo Contains
 
@@ -125,7 +125,7 @@ uv run fastmcp dev src/biosciences_mcp/servers/<server>.py
 
 ```bash
 # By tier
-uv run pytest -m unit -v                              # 868 unit tests — no network
+uv run pytest -m unit -v                              # 872 unit tests — no network
 uv run pytest -m integration -v                       # 370 integration tests — live APIs
 uv run pytest -m e2e -v                               # 4 e2e tests — requires live gateway
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract — no network

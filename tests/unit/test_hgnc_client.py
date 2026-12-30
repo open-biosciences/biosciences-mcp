@@ -6,6 +6,8 @@ Each one fails the suite once its defect is fixed, so the marker cannot outlive 
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 from typing import Any
 
 import httpx
@@ -16,7 +18,7 @@ from biosciences_mcp.clients.hgnc import HGNCClient
 from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.gene import Gene, SearchCandidate
 from tests.contract.registry import check_cross_references
-from tests.utils import FakeClock, connect
+from tests.utils import FakeClock, SlowApi, connect
 
 pytestmark = [pytest.mark.unit, pytest.mark.hgnc]
 
@@ -82,6 +84,11 @@ class TestSearchRanking:
         ]
         assert result.pagination.total_count == 3
         assert result.pagination.cursor is None
+
+    async def test_symbol_with_lower_case_letters_is_an_exact_match(self):
+        c9orf72 = {"hgnc_id": "HGNC:28337", "symbol": "C9orf72", "score": 9.0}
+        result = await _search(_client(_found(PURPL, c9orf72)), "c9orf72")
+        assert [(c.symbol, c.score) for c in result.items] == [("C9orf72", 1.0), ("PURPL", 0.95)]
 
     async def test_alias_match_is_ranked_first_and_listed_once(self):
         result = await _search(_client(_found(PURPL, TP53), alias=_found(TP53)), "p53")
@@ -173,16 +180,19 @@ class TestSearchRequests:
         strict=True, raises=AssertionError, reason="T036: a slash in the query reaches the URL path"
     )
     async def test_slash_separated_variants_are_both_searched(self):
-        # HGNC reads /search/TP53/P53 as "field TP53" and answers 400 (seen live 2026-12-29).
+        # Seen live on 2026-12-29: HGNC answers "TP53/P53" with a 400 and "TP53%2FP53" with a 404.
+        genes = {"TP53": TP53, "P53": PURPL}
+
         def api(request: httpx.Request) -> httpx.Response:
-            parts = request.url.raw_path.decode().strip("/").split("/")
-            if (len(parts) > 2 and parts[1] != "alias_symbol") or len(parts) > 3:
-                return httpx.Response(400, text="Bad Request")
-            return httpx.Response(200, json=_found(TP53))
+            term = request.url.raw_path.decode().removeprefix("/search/")
+            term = term.removeprefix("alias_symbol/")
+            if term not in genes:
+                return httpx.Response(404 if "%2F" in term.upper() else 400)
+            return httpx.Response(200, json=_found(genes[term]))
 
         result = await connect(HGNCClient(), api).search_genes("TP53/P53")
         assert isinstance(result, PaginationEnvelope)
-        assert [c.symbol for c in result.items] == ["TP53"]
+        assert {c.symbol for c in result.items} == {"TP53", "PURPL"}
 
     @pytest.mark.xfail(
         strict=True,
@@ -345,18 +355,20 @@ class TestUpstreamFailures:
 
 
 class TestRateLimit:
-    """The timing rules move to the base client with AGE-698 (ADR-007 §2)."""
+    """What the client does today. AGE-698 moves this to the base client and changes it:
 
-    async def test_concurrent_requests_are_a_tenth_of_a_second_apart(self, clock: FakeClock):
-        times: list[float] = []
+    ADR-007 §2(c) adds jitter to the waits and does not retry a 403.
+    """
 
-        def api(request: httpx.Request) -> httpx.Response:
-            times.append(clock.now)
-            return httpx.Response(200, json=_found(MINIMAL_DOC))
-
+    @pytest.mark.parametrize("refusals", [0, 1], ids=["first-try", "after-a-429"])
+    async def test_concurrent_requests_take_turns(self, clock: FakeClock, refusals: int):
+        api = SlowApi(clock, _found(MINIMAL_DOC), refusals)
         client = connect(HGNCClient(), api)
-        await asyncio.gather(*(client.get_gene(f"HGNC:{n}") for n in range(1, 5)))
-        assert times == pytest.approx([1000.0, 1000.1, 1000.2, 1000.3])
+        genes = await asyncio.gather(*(client.get_gene(f"HGNC:{n}") for n in range(1, 5)))
+        assert all(isinstance(gene, Gene) for gene in genes)
+        assert len(api.started) == 4 * (1 + refusals)
+        assert api.most_at_once == 1
+        assert min(api.gaps) == 0.1
 
     @pytest.mark.parametrize("status", [429, 403, 503])
     async def test_throttled_request_is_retried(self, clock: FakeClock, status: int):
@@ -390,15 +402,23 @@ class TestRateLimit:
     @pytest.mark.xfail(
         strict=True, raises=ValueError, reason="T039: an HTTP-date in Retry-After raises ValueError"
     )
-    async def test_retry_after_may_be_a_date(self):
+    async def test_retry_after_may_be_a_date(self, clock: FakeClock):
+        when = datetime.now(UTC) + timedelta(seconds=30)
         answers = iter(
             [
-                httpx.Response(429, headers={"Retry-After": "Wed, 30 Dec 2026 03:00:00 GMT"}),
+                httpx.Response(429, headers={"Retry-After": format_datetime(when, usegmt=True)}),
                 httpx.Response(200, json=_found(MINIMAL_DOC)),
             ]
         )
         result = await connect(HGNCClient(), lambda _: next(answers)).get_gene("HGNC:1100")
         assert isinstance(result, Gene)
+        assert 20 <= clock.sleeps[0] <= 31
+
+
+async def test_json_is_asked_for():
+    # HGNC answers in XML unless JSON is asked for.
+    async with HGNCClient() as client:
+        assert (await client._get_client()).headers["Accept"] == "application/json"
 
 
 async def test_leaving_the_context_closes_the_connection():

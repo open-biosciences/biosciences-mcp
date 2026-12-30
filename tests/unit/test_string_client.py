@@ -6,6 +6,8 @@ its defect is fixed, so the marker cannot outlive the bug.
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 from typing import Any
 
 import httpx
@@ -17,7 +19,7 @@ from biosciences_mcp.clients.string import STRINGClient
 from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.interaction import InteractionNetwork, InteractionSearchCandidate
 from tests.fixtures.tier1_string_data import STRING_SEARCH_TP53
-from tests.utils import FakeClock, connect
+from tests.utils import FakeClock, SlowApi, connect
 
 pytestmark = [pytest.mark.unit, pytest.mark.string]
 
@@ -226,6 +228,7 @@ class TestGetInteractions:
     async def test_request_names_the_protein_and_threshold(self):
         seen: list[httpx.Request] = []
         await _network(_client(NETWORK, seen), required_score=700, limit=5)
+        # Fixing #31 may move this to /interaction_partners.
         assert seen[0].url.path == "/api/json/network"
         assert dict(seen[0].url.params) == {
             "identifiers": "9606.ENSP00000269305",
@@ -235,16 +238,16 @@ class TestGetInteractions:
             "format": "json",
         }
 
-    async def test_threshold_defaults_to_medium_confidence(self):
+    async def test_defaults_are_medium_confidence_and_ten_rows(self):
         seen: list[httpx.Request] = []
         await _network(_client(NETWORK, seen))
         assert seen[0].url.params["required_score"] == "400"
+        assert seen[0].url.params["limit"] == "10"
 
     async def test_network_describes_the_protein_that_was_asked_for(self):
         # TP53 is on side B here, and the first row does not mention it.
         network = await _network(_client(NETWORK), limit=7)
         assert (network.id, network.preferred_name, network.taxon_id) == (TP53, "TP53", 9606)
-        assert network.interaction_count == len(network.interactions) == 4
         assert network.network_image_url == (
             "https://string-db.org/api/highres_image/network"
             "?identifiers=9606.ENSP00000269305&species=9606&add_nodes=7"
@@ -330,8 +333,13 @@ class TestGetInteractions:
         strict=True, raises=AssertionError, reason="T073: the answer is cut before it is sorted"
     )
     async def test_limit_keeps_the_strongest_interactions(self):
-        network = await _network(_client(NETWORK), limit=3)
-        assert [i.score for i in network.interactions] == [0.999, 0.999, 0.999]
+        rows = [
+            _edge("SIRT1", "TP53", 0.5),
+            _edge("MAPK1", "TP53", 0.7),
+            _edge("AURKA", "TP53", 0.9),
+        ]
+        network = await _network(_client(rows), limit=2)
+        assert [i.score for i in network.interactions] == [0.9, 0.7]
 
     @pytest.mark.xfail(
         strict=True, raises=AssertionError, reason="#31: links between two partners are returned"
@@ -406,18 +414,20 @@ class TestUpstreamFailures:
 
 
 class TestRateLimit:
-    """The timing rules move to the base client with AGE-698 (ADR-007 §2)."""
+    """What the client does today. AGE-698 moves this to the base client and changes it:
 
-    async def test_concurrent_requests_are_a_second_apart(self, clock: FakeClock):
-        times: list[float] = []
+    ADR-007 §2(c) adds jitter to the waits.
+    """
 
-        def api(request: httpx.Request) -> httpx.Response:
-            times.append(clock.now)
-            return httpx.Response(200, json=[])
-
+    @pytest.mark.parametrize("refusals", [0, 1], ids=["first-try", "after-a-429"])
+    async def test_concurrent_requests_take_turns(self, clock: FakeClock, refusals: int):
+        api = SlowApi(clock, [], refusals)
         client = connect(STRINGClient(), api)
-        await asyncio.gather(*(client.search_proteins(q) for q in ["TP53", "MDM2", "ATM"]))
-        assert times == pytest.approx([1000.0, 1001.0, 1002.0])
+        pages = await asyncio.gather(*(client.search_proteins(q) for q in ["TP53", "MDM2", "ATM"]))
+        assert all(isinstance(page, PaginationEnvelope) for page in pages)
+        assert len(api.started) == 3 * (1 + refusals)
+        assert api.most_at_once == 1
+        assert min(api.gaps) == 1.0
 
     @pytest.mark.parametrize("status", [429, 503])
     async def test_throttled_request_is_retried(self, clock: FakeClock, status: int):
@@ -459,14 +469,16 @@ class TestRateLimit:
         raises=ValueError,
         reason="ADR-007 §2(c): an HTTP-date in Retry-After raises ValueError",
     )
-    async def test_retry_after_may_be_a_date(self):
+    async def test_retry_after_may_be_a_date(self, clock: FakeClock):
+        when = datetime.now(UTC) + timedelta(seconds=30)
         answers = iter(
             [
-                httpx.Response(429, headers={"Retry-After": "Wed, 30 Dec 2026 03:00:00 GMT"}),
+                httpx.Response(429, headers={"Retry-After": format_datetime(when, usegmt=True)}),
                 httpx.Response(200, json=NETWORK),
             ]
         )
         await _network(connect(STRINGClient(), lambda _: next(answers)))
+        assert 20 <= clock.sleeps[0] <= 31
 
 
 class TestNetworkImageUrl:

@@ -486,11 +486,11 @@ def check_api_available():
 
 | Server | Unit | Integration | Total | Status |
 |--------|------|-------------|-------|--------|
-| HGNC | 80 | 7 | 87 | ✅ |
+| HGNC | 83 | 7 | 90 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
 | ChEMBL | 42 | 20 | 62 | ✅ |
 | Open Targets | 32 | 11 | 43 | ✅ |
-| STRING | 102 | 11 | 113 | ✅ |
+| STRING | 103 | 11 | 114 | ✅ |
 | BioGRID | 48 | 17 | 65 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |
 | Entrez | 38 | 20 | 58 | ✅ |
@@ -498,7 +498,7 @@ def check_api_available():
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
 | ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **536** | **221** | **757+** | |
+| **Total** | **540** | **221** | **761+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
@@ -506,7 +506,7 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`.
 
-Marker totals on 2026-12-29: `unit` 868 (764 + 104 contract, 21 of them expected failures), `integration` 370
+Marker totals on 2026-12-29: `unit` 872 (768 + 104 contract, 21 of them expected failures), `integration` 370
 (300 + 70 contract), `e2e` 4.
 
 ---
