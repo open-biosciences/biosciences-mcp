@@ -1,0 +1,26 @@
+main-313 374 {'passed': 304, 'xfailed': 3, 'skipped': 12, 'failure': 55}
+pr20-313 374 {'passed': 306, 'failure': 54, 'skipped': 12, 'xfailed': 2}
+pr20-hz 374 {'passed': 304, 'failure': 55, 'xfailed': 3, 'skipped': 12}
+same test ids: True
+DIFF TestSearchCompoundsIntegration test_search_pagination_with_cursor ['xfailed', 'passed', 'xfailed']
+      main-313 ChEMBL SDK 'kinase' search may timeout >30s on upstream
+      pr20-hz ChEMBL SDK 'kinase' search may timeout >30s on upstream
+DIFF TestGetTrialIntegration test_trial_with_missing_optional_fields ['passed', 'passed', 'failure']
+      pr20-hz AssertionError: assert False  +  where False = isinstance(ErrorEnvelope(success=False, error=ErrorDetail(code=<ErrorCode.RATE_LIMITED: 'RATE_LIMITED'>, message='ClinicalT
+DIFF TestGetTrialLocationsIntegration test_multi_site_trial_with_contact_info ['failure', 'failure', 'passed']
+      main-313 AssertionError: assert False  +  where False = isinstance(ErrorEnvelope(success=False, error=ErrorDetail(code=<ErrorCode.RATE_LIMITED: 'RATE_LIMITED'>, message='ClinicalT
+      pr20-313 AssertionError: assert False  +  where False = isinstance(ErrorEnvelope(success=False, error=ErrorDetail(code=<ErrorCode.RATE_LIMITED: 'RATE_LIMITED'>, message='ClinicalT
+DIFF TestChEMBLPerformanceRequirements test_get_compound_sc002 ['failure', 'passed', 'failure']
+      main-313 AssertionError: Average get_compound time (5.60s) should be <5s. Times: ['0.11s', '4.17s', '12.53s'] assert 5.604629119237264 < 5.0
+      pr20-hz AssertionError: Average get_compound time (5.31s) should be <5s. Times: ['0.11s', '4.01s', '11.82s'] assert 5.3125706513722735 < 5.0
+failing on all three:
+   40 test_iuphar_api ValueError: API error: 401
+   2 test_wire_contracts AssertionError: not JSON: Error calling tool 'get_ligand': API error: 401 assert False  + 
+   2 test_wire_contracts AssertionError: not JSON: Error calling tool 'get_target': API error: 401 assert False  + 
+   2 test_wire_contracts AssertionError: not JSON: Error calling tool 'search_ligands': API error: 401 assert False
+   2 test_wire_contracts AssertionError: not JSON: Error calling tool 'search_targets': API error: 401 assert False
+   1 test_competency_questions_client AssertionError: Should find >100 BRCA1 pathways assert 20 > 100
+   1 test_competency_questions_client ValueError: API error: 401
+   1 test_competency_questions_mcp AssertionError: Should find >100 BRCA1 pathways assert 20 > 100
+   1 test_competency_questions_mcp ValueError: API error: 401
+   1 test_competency_questions_mcp AssertionError: Should find >100 TP53 pathways assert 85 > 100

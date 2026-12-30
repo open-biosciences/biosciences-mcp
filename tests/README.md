@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**1,270+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,410+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -239,11 +239,12 @@ cross-reference key, because the tests called `model_dump()` and the wire did
 not. `get_gene("HGNC:1100")` returned 15 nulls. No unit or integration test
 could see it.
 
-**Two modules, two markers:**
+**Three modules, two markers:**
 
 | Module | Markers | Network | What it asserts |
 |---|---|---|---|
 | `test_serialization_unit.py` | `contract`, `unit` | No | Every entity model, built with only its required fields, produces no `null` through either of FastMCP's real serialisation paths |
+| `test_tool_surface.py` | `contract`, `unit` | No | The gateway's 34 tools keep the names, parameters, guidance text and output schemas recorded in the spec 015 baseline |
 | `test_wire_contracts.py` | `contract`, `integration`, per-server | Yes | For every server, through `fastmcp.Client`: raw strings to strict tools return `UNRESOLVED_ENTITY` (§3); list tools return the pagination envelope (§8A); entities and candidates carry no `null` (§4); `cross_references` keys, formats, and cardinality match Appendix A (`registry.py`) |
 
 **The registry is data.** `tests/contract/registry.py` holds ADR-001 v1.4
@@ -504,9 +505,9 @@ def check_api_available():
 
 Contract tier (all servers, not per-server): **104** serialisation cases (unit) and
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
-skip without `DRUGBANK_API_KEY`.
+skip without `DRUGBANK_API_KEY`. The tool-surface guard (spec 015) adds **138** unit cases.
 
-Marker totals on 2026-12-29: `unit` 897 (793 + 104 contract, 17 of them expected failures), `integration` 374
+Marker totals on 2026-12-30: `unit` 1,041 (799 + 242 contract, 17 of them expected failures), `integration` 374
 (304 + 70 contract), `e2e` 4.
 
 ---
