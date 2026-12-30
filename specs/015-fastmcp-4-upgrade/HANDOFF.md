@@ -24,8 +24,8 @@ Core tasks done: T001–T024, T037–T041, T046, T048, T049, T054, T055.
 
 ## Open tasks, in order
 
-1. **T025 (owner):** timed rollback on Horizon (quickstart check 4.7), or an explicit owner waiver recorded in `evidence/core-preview.md`.
-2. **T026 (owner):** Go/No-Go recorded with decider and date, in `evidence/core-preview.md` and the PR #20 description. A validating agent's "Go" was withdrawn; only the owner records it.
+1. **T025:** done; waived by the owner on 2026-10-02.
+2. **T026:** done; Go, by the owner, 2026-12-29 Pacific (`evidence/core-preview.md` §3).
 3. **T027 (owner, then agent):** the owner marks PR #20 ready and merges it on GitHub (merge commit) and redeploys production. The agent then runs quickstart §5: checks 4.1, 4.2 and 4.5 against production, plus `FASTMCP_CLOUD_ENDPOINT=https://biosciences-mcp.fastmcp.app/mcp uv run pytest -m e2e -v`.
 4. **US3, edge (T005, T028–T036), and the edge half of US4 (T042, T043).** Separate repository and PR. Do T005 first: add `.worktrees/` to edge's `.gitignore`.
    - **AGE-733** (edge leaks the BioGRID key in errors, urgent) must be fixed before or alongside the edge PR, never inside it.

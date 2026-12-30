@@ -137,7 +137,7 @@
 - [X] T026 [US2] Record the decision (Go or No-Go, date, decider) in `specs/015-fastmcp-4-upgrade/evidence/core-preview.md` and in the core PR description (FR-011). A No-Go stops here: leave the pin on the branch, and file the blocker. **Go, by the owner, 2026-12-29 Pacific** (`evidence/core-preview.md` §3).
 - [ ] T027 [US2] On Go: merge the core PR by merge commit and redeploy production. Run quickstart §5 (checks 4.1, 4.2, and 4.5 against `https://biosciences-mcp.fastmcp.app/mcp`, plus `FASTMCP_CLOUD_ENDPOINT=https://biosciences-mcp.fastmcp.app/mcp uv run pytest -m e2e -v`), and record the results. Delete the preview deployment.
 
-**Checkpoint**: Core runs FastMCP 3.4.7 in production.
+**Checkpoint**: Core runs FastMCP 3.4.x in production.
 
 ---
 
