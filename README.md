@@ -114,11 +114,11 @@ Most life sciences APIs (HGNC, UniProt, ChEMBL, Open Targets, STRING, Ensembl, P
 
 ```bash
 # Run the gateway in interactive dev mode (MCP Inspector UI)
-fastmcp dev src/biosciences_mcp/servers/gateway.py
+fastmcp dev inspector src/biosciences_mcp/servers/gateway.py
 
 # Run a specific server
 uv run fastmcp run src/biosciences_mcp/servers/hgnc.py
-uv run fastmcp dev src/biosciences_mcp/servers/<server>.py
+uv run fastmcp dev inspector src/biosciences_mcp/servers/<server>.py
 ```
 
 ## Test Commands

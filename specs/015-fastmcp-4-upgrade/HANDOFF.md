@@ -14,9 +14,9 @@ Prime the session first (workspace CLAUDE.md: Graphiti priming namespace `open-b
 |---|---|
 | PR #18 (gateway mounts use `tool_names` only) | Merged `f99cb51` |
 | PR #19 (spec, plan, tasks) | Merged `0430e52` |
-| **PR #20, core upgrade** | **Draft**, head `02ca1d0`, CI `unit` passing. Must not merge before T025/T026 (FR-011) |
+| **PR #20, core upgrade** | **Draft**. `main` (`e3a1183`) merged in and retested on 2026-12-30: `evidence/core-3.4.7-retest-2026-12-30/README.md`. T025 was waived on 2026-10-02. Must not merge before T026 (FR-011) |
 | Horizon preview | `https://biosciences-mcp-implement-015-fastmcp-4-upgrade-core.fastmcp.app/mcp`: checks 4.1–4.5 and 4.8 passed at `f1c80d1` (`evidence/core-preview.md`) |
-| Production | Still FastMCP 2.14.5 at `https://biosciences-mcp.fastmcp.app/mcp` |
+| Production | FastMCP 2.14.7 at `https://biosciences-mcp.fastmcp.app/mcp`, built from `e3a1183` on 2026-12-30 |
 | AGE-718 (tracking issue) | In Progress; PRs #18–#20 linked |
 | Edge (`biosciences-mcp-edge`) | Not started (US3) |
 
@@ -57,7 +57,7 @@ Other worktrees (`curie-hook`, `speckit-upgrade`, `xref-consistency`) predate th
 - **Never hand-write tool or parameter names.** Derive them from `tests/contract/conftest.py` `SERVERS`, the baselines in `contracts/`, or a live `list_tools`.
 - **`*.log` is gitignored.** Save evidence logs as `.txt`, and strip absolute home paths before committing (AGE-697).
 - **Docstring rule (measured on 3.4.7 and 4.0.10).** With an `Args:` section present, a column-0 line ending in `:` that is followed by an indented block starts a section, and that section and everything after it are dropped from the tool description. Keep guidance above `Args:`. `tests/contract/test_tool_surface.py` guards the 34 gateway tools (DrugBank is not mounted).
-- **Upstream noise is expected.** IUPHAR returns 401 (AGE-734); Ensembl sometimes returns 500 (re-run once after 10 s, per FR-012); the IUPHAR 429 path deadlocks (AGE-704); importing the package fetches the ChEMBL schema from EBI (AGE-703).
+- **Upstream noise is expected.** IUPHAR returns 401 (AGE-734); Ensembl sometimes returns 500 (re-run once after 10 s, per FR-012); the IUPHAR 429 path deadlocks (AGE-704). Importing the package no longer calls EBI (AGE-703, fixed by #21).
 - **otel stack.** Port 6006 is taken by another Phoenix. Use an isolated compose project with port overrides and an override that builds from the worktree (`evidence/core-3.4.7/telemetry.md` has the recipe).
 - **Renumbering scripts.** Read a file fully *before* opening it for write; one renumber pass truncated two files.
 

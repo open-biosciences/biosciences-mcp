@@ -11,7 +11,7 @@ Implements the Fuzzy-to-Fact protocol per ADR-001 Section 3:
 
 Usage:
     uv run fastmcp run src/biosciences_mcp/servers/ensembl.py
-    uv run fastmcp dev src/biosciences_mcp/servers/ensembl.py
+    uv run fastmcp dev inspector src/biosciences_mcp/servers/ensembl.py
 
 See specs/008-ensembl-mcp-server/ for full documentation.
 """

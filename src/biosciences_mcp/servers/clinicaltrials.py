@@ -53,7 +53,7 @@ Conservative 1 req/sec with exponential backoff on 429 responses (API allows ~50
 uv run fastmcp run src/biosciences_mcp/servers/clinicaltrials.py
 
 # Dev mode with auto-reload
-uv run fastmcp dev src/biosciences_mcp/servers/clinicaltrials.py
+uv run fastmcp dev inspector src/biosciences_mcp/servers/clinicaltrials.py
 ```
 
 ## Architecture

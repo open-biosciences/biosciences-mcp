@@ -159,7 +159,7 @@ Per the FastMCP documentation, only the `source` field is required. The `environ
 
 ### Deploying to FastMCP Cloud
 
-Leave all `FASTMCP_HTTP_*` host settings unset: host-origin protection is off by default from 3.4.4, and turning it on can return HTTP 421 on Horizon (ADR-009 §2.3).
+Leave all `FASTMCP_HTTP_*` host settings unset. Turning host-origin protection on can return HTTP 421 on Horizon (ADR-009 §2.3). It is off by default from 3.4.4, except that from 3.4.14 it turns itself on when the server binds to localhost. Horizon binds to `0.0.0.0`, so it stays off there.
 
 Follow `docs/deploy-runbook.md`. In short:
 
