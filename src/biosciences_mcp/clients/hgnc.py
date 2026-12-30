@@ -52,6 +52,7 @@ class HGNCClient(LifeSciencesClient):
         self._last_request_time: float = 0.0
         self._names: dict[str, str] = {}  # Full gene names looked up so far, by HGNC ID
         self._lock = asyncio.Lock()
+        self._connections = asyncio.Semaphore(self._max_connections)
 
     async def __aenter__(self) -> "HGNCClient":
         """Enter context manager."""
@@ -63,14 +64,20 @@ class HGNCClient(LifeSciencesClient):
         """Exit context manager and cleanup resources."""
         await self.close()
 
-    async def _wait_for_turn(self) -> None:
-        """Start requests RATE_LIMIT_DELAY apart. They may overlap once started."""
-        async with self._lock:
-            loop = asyncio.get_event_loop()
-            wait = self._last_request_time + self.RATE_LIMIT_DELAY - loop.time()
-            if wait > 0:
-                await asyncio.sleep(wait)
-            self._last_request_time = loop.time()
+    async def _paced_get(self, path: str) -> httpx.Response:
+        """Make one GET request, started at least RATE_LIMIT_DELAY after the previous one.
+
+        Requests may overlap, but only as many as there are connections. Any more would wait
+        inside httpx after taking their turn, and then leave in a burst.
+        """
+        async with self._connections:
+            async with self._lock:
+                loop = asyncio.get_event_loop()
+                wait = self._last_request_time + self.RATE_LIMIT_DELAY - loop.time()
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                self._last_request_time = loop.time()
+            return await self._get(path)
 
     async def _rate_limited_get(self, path: str) -> httpx.Response:
         """Make a rate-limited GET request with exponential backoff.
@@ -81,8 +88,7 @@ class HGNCClient(LifeSciencesClient):
         Returns:
             HTTP response from the API.
         """
-        await self._wait_for_turn()
-        response = await self._get(path)
+        response = await self._paced_get(path)
 
         # Exponential backoff on rate limit errors
         for attempt in range(self.MAX_RETRIES):
@@ -93,8 +99,7 @@ class HGNCClient(LifeSciencesClient):
             wait_time = int(retry_after) if retry_after else (2**attempt)
             await asyncio.sleep(wait_time)
 
-            await self._wait_for_turn()
-            response = await self._get(path)
+            response = await self._paced_get(path)
 
         return response
 
@@ -270,8 +275,9 @@ class HGNCClient(LifeSciencesClient):
         """Look up the full name of each candidate, which HGNC /search does not return.
 
         This takes one request per gene, because HGNC /fetch accepts a single ID. A name that
-        cannot be found is left out. The lookups end at the first failed request or after
-        NAMES_TIMEOUT, so that a slow or busy HGNC does not hold up a finished search.
+        cannot be found is left out. The lookups end at the first failed request, which is not
+        retried, or after NAMES_TIMEOUT, so that a slow or busy HGNC does not hold up a
+        finished search.
         """
         remaining = iter(candidates)
 
@@ -283,14 +289,14 @@ class HGNCClient(LifeSciencesClient):
             async with asyncio.timeout(self.NAMES_TIMEOUT), asyncio.TaskGroup() as lookups:
                 for _ in range(self.NAMES_AT_ONCE):
                     lookups.create_task(work_through_remaining())
-        except* (TimeoutError, httpx.HTTPError, ValueError):
+        except* (TimeoutError, httpx.HTTPError):
             pass  # The search result stands without the remaining names
 
     async def _add_name(self, candidate: SearchCandidate) -> None:
         """Set the full name of one candidate, from an earlier lookup if there was one."""
         if candidate.id not in self._names:
             numeric_id = candidate.id.removeprefix("HGNC:")
-            response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
+            response = await self._paced_get(f"/fetch/hgnc_id/{numeric_id}")
             response.raise_for_status()
             try:
                 name = response.json()["response"]["docs"][0]["name"]

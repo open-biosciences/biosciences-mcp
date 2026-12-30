@@ -52,8 +52,8 @@
 
 **Implementation**:
 - Use `httpx` with connection pooling (single client instance)
-- Start requests at least 125 ms apart (8 a second, to stay clear of the limit) and let them
-  overlap. Until 2026-12-29 each request waited for the previous answer, about 3 a second
+- Start requests at least 125 ms apart (8 a second, to stay clear of the limit) and let up to
+  10 overlap. A name lookup that is refused is not retried. Until 2026-12-29 each request waited for the previous answer, about 3 a second
 - Add exponential backoff on 429/403 errors
 - Return RATE_LIMITED error envelope when throttled
 
