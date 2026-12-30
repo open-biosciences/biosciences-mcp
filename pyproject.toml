@@ -7,9 +7,10 @@ requires-python = ">=3.11"
 dependencies = [
     "chembl-webresource-client>=0.10.9",
     "defusedxml>=0.7.1",
-    # ADR-009 (spec 015): floor = the version verified in spec 015; ceiling = minor
-    # ceiling, and 4.x is not yet supported until FR-020's evidence exists.
-    "fastmcp>=3.4.7,<3.5",
+    # ADR-009 (spec 015): floor = the version verified in spec 015; ceiling = 3.4.18, the
+    # newest version tested here. Horizon ignores uv.lock and installs the newest version
+    # allowed, so retest on a new version before raising it. ADR-009 allows up to <3.5.
+    "fastmcp>=3.4.7,<3.4.19",
     "httpx>=0.27",
     "pydantic>=2.0",
 ]

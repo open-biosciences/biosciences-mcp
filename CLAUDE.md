@@ -24,7 +24,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 **Total: 12 active servers, 1,410+ tests (1,041 unit + 374 integration + 4 e2e; the `contract` marker selects 312 cases inside those: 242 unit, including the 138-case tool-surface guard, and 70 wire-level integration)**
 
-**Framework:** FastMCP `>=3.4.7,<3.5` (spec 015). The range and its known-bad versions are governed by ADR-009 (`docs/adr/proposed/adr-009-v0.1.md`), and `tests/unit/test_framework_version_policy.py` enforces them. FastMCP 4.x is not yet supported (ADR-009 §2.2).
+**Framework:** FastMCP `>=3.4.7,<3.4.19` (spec 015). Horizon ignores `uv.lock` and installs the newest version allowed, so the cap is the newest version tested here: retest before raising it. The platform range (`>=3.4.7,<3.5`) and its known-bad versions are governed by ADR-009 (`docs/adr/proposed/adr-009-v0.1.md`), and `tests/unit/test_framework_version_policy.py` enforces them. FastMCP 4.x is not yet supported (ADR-009 §2.2).
 
 ## Architecture (ADR-001 v1.4)
 
@@ -91,7 +91,7 @@ uv run pytest -m "integration and chembl" -v          # API-specific integration
 
 # Run MCP server
 uv run fastmcp run src/biosciences_mcp/servers/hgnc.py
-uv run fastmcp dev src/biosciences_mcp/servers/<server>.py
+uv run fastmcp dev inspector src/biosciences_mcp/servers/<server>.py
 
 # Linting
 uv run ruff check --fix . && uv run ruff format .
@@ -179,7 +179,7 @@ FASTMCP_CLOUD_ENDPOINT=https://biosciences-mcp.fastmcp.app/mcp \
 ### Local Development Server
 
 ```bash
-fastmcp dev src/biosciences_mcp/servers/gateway.py
+fastmcp dev inspector src/biosciences_mcp/servers/gateway.py
 ```
 
 ### Authentication

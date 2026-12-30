@@ -14,7 +14,7 @@ Prime the session first (workspace CLAUDE.md: Graphiti priming namespace `open-b
 |---|---|
 | PR #18 (gateway mounts use `tool_names` only) | Merged `f99cb51` |
 | PR #19 (spec, plan, tasks) | Merged `0430e52` |
-| **PR #20, core upgrade** | **Draft**. `main` (`e3a1183`) merged in and retested on 2026-12-30: `evidence/core-3.4.7-retest-2026-12-30/README.md`. T025 was waived on 2026-10-02. Must not merge before T026 (FR-011) |
+| **PR #20, core upgrade** | **Draft**. `main` (`e3a1183`) merged in and retested on 2026-12-30: `evidence/core-3.4.7-retest-2026-12-30/README.md`. T025 was waived on 2026-10-02; T026 is Go (2026-12-29 Pacific). T027 is next |
 | Horizon preview | `https://biosciences-mcp-implement-015-fastmcp-4-upgrade-core.fastmcp.app/mcp`: checks 4.1–4.5 and 4.8 passed at `f1c80d1` (`evidence/core-preview.md`) |
 | Production | FastMCP 2.14.7 at `https://biosciences-mcp.fastmcp.app/mcp`, built from `e3a1183` on 2026-12-30 |
 | AGE-718 (tracking issue) | In Progress; PRs #18–#20 linked |

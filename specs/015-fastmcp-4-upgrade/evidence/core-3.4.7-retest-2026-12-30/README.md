@@ -1,6 +1,6 @@
 # Retest of core on FastMCP 3.4.x after merging `main` (2026-12-30)
 
-`main` (`e3a1183`, live in production) was merged into the PR #20 branch in `0e50f4d` and retested against `main`. The go/no-go (T026) is **not** recorded here; it belongs to the repository owner.
+`main` (`e3a1183`, live in production) was merged into the PR #20 branch in `0e50f4d` and retested against `main`. The go/no-go (T026) is in `../core-preview.md` §3.
 
 ## Verdict
 
@@ -73,13 +73,11 @@ A reviewer who did not do the merge compared code, tool text and 826 mocked call
 | Finding | Status |
 |---|---|
 | Host guard on loopback from 3.4.14 | Documented (above) |
-| CI and the policy test use the locked 3.4.7, so neither tests what Horizon installs | **Open**, owner's choice |
-| `fastmcp dev <file>` is `fastmcp dev inspector <file>` on 3.x | Fixed in `README.md` and two module docstrings; **open** in `CLAUDE.md` |
-| Two changes are missing from the allowed-changes table: unprefixed tool names are now rejected, and the server advertises `logging` and `extensions` but no longer `tasks` | **Open**: the table says each needs its own decision |
+| CI and the policy test use the locked 3.4.7, so neither tests what Horizon installs | FastMCP is capped at `<3.4.19`, the newest version tested. CI still runs the locked 3.4.7 |
+| `fastmcp dev <file>` is `fastmcp dev inspector <file>` on 3.x | Fixed |
+| Two changes are missing from the allowed-changes table: unprefixed tool names are now rejected, and the server advertises `logging` and `extensions` but no longer `tasks` | Added to the table |
 | `tests/README.md` did not list the tool-surface module | Fixed |
 
-## Open before the go/no-go
+## After the retest
 
-1. A Horizon preview on 3.4.14 or later, or an equivalent check straight after release.
-2. Whether to cap the range at what was tested, or test the resolved set in CI.
-3. The two unlisted changes above.
+The owner decided to cap FastMCP and release. `fastmcp>=3.4.7,<3.4.19` still resolves to 3.4.18, so the results above apply. No Horizon preview has run on 3.4.14 or later, so the checks right after the release are the first on Horizon.

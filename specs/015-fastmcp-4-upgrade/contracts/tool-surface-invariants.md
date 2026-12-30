@@ -46,6 +46,10 @@ All observed on 2026-10-01 against the PR #18 gateway and edge `91f6bab`, compar
 | Call results carry `_meta: {"fastmcp": {"wrap_result": true}}` | every call to a tool whose output schema sets `x-fastmcp-wrap-result` (core 30/34; edge 2/2) | None known. deepagents reads only `content[].text`; no consumer reads result `_meta`. |
 | Gateway validation messages use FastMCP text (`Missing required argument(s): …`) | core, through the gateway only | No downstream parser (research D) |
 | Unhandled upstream exceptions get FastMCP's error text instead of the raw exception string | core: `pubchem_get_compound` under a 429 (core wire capture, 2026-10-01). PubChem doesn't map 429 to `RATE_LIMITED` (AGE-698). | Still `isError: true`; the text no longer echoes the request URL |
+| Unprefixed tool names are rejected (`Unknown tool: 'search_genes'`) | core gateway, 3.4.7 and 3.4.18 (2026-12-30). 2.x routed them to the last-mounted server | A caller must use the listed name, such as `hgnc_search_genes`. `list_tools` never offered the short names |
+| Advertised capabilities: `logging` and `extensions` added, `tasks` removed | core gateway, 3.4.7 and 3.4.18 (2026-12-30) | None known |
+
+The last two rows were added on 2026-12-30, when the owner released the upgrade with them (`evidence/core-preview.md` §3).
 
 Any change not in this table is a contract change and needs its own decision.
 

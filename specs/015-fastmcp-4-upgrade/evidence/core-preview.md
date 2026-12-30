@@ -119,7 +119,13 @@ A simultaneous dual-endpoint invocation was performed comparing production (`htt
 
 ---
 
-## 3. Decision (T026): PENDING OWNER
+## 3. Decision (T026): GO
+
+- **Decision**: Go. **Decider**: the repository owner (donbr). **Date**: 2026-12-29 Pacific (2026-12-30T05:52Z). The owner's words: "Cap, merge, release #20".
+- **What it was based on**: the retest of the merged branch (`core-3.4.7-retest-2026-12-30/README.md`), with FastMCP capped at `<3.4.19`. The owner was told that no preview had been built on 3.4.14 or later, so the release is the first run on Horizon, and that two changes were missing from the allowed-changes table. Both are now in it.
+- **Rollback**: redeploy `e3a1183`, the commit live before this release.
+
+### Before the decision (October 2026)
 
 - **Recommendation**: Go. Checks 4.1–4.5 and 4.8 pass, and the production-vs-preview comparison shows identical payloads.
 - **Open before the decision**: check 4.7 (T025) was waived by the owner on 2026-10-02 (§2). The local pre-release run (`core-3.4.7-prerelease/README.md`) found **16 new failures in `tests/integration/test_competency_questions_mcp.py`**. They are test-harness only: the file calls `get_tool(...).fn(...)`, which returns a `ToolResult` on 3.4.7, while the wire path is unchanged. Resolved 2026-10-04: the file was ported to `fastmcp.Client` (`8f4ce55`), and every test in it passes except the three that also fail on 2.14.5 (see `core-3.4.7-prerelease/README.md`, "Follow-up 2026-10-04"). Still open before the decision: AGE-703 (the gateway cannot start during an EBI ChEMBL outage; production and the preview were down 2026-10-04 ~04:08 to ~04:50 UTC).
