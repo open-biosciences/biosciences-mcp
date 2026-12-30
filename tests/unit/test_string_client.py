@@ -28,7 +28,7 @@ MOUSE_TP53 = "STRING:10090.ENSMUSP00000104298"
 
 
 def _edge(a: str, b: str, score: float, **channels: float) -> dict[str, Any]:
-    """One row of /json/network. STRING sends the taxon as text and the scores as 0-1."""
+    """One interaction as STRING sends it. STRING sends the taxon as text and the scores as 0-1."""
     proteins = {
         "SIRT1": "9606.ENSP00000212015",
         "MAPK1": "9606.ENSP00000215832",
@@ -48,8 +48,8 @@ def _edge(a: str, b: str, score: float, **channels: float) -> dict[str, Any]:
     }
 
 
-# Rows of the live answer for TP53 on 2026-12-29, in its order: sorted by protein, not by
-# score, and including links between two partners.
+# Rows of the live /network answer for TP53 on 2026-12-29, in its order: sorted by protein,
+# not by score, and including links between two partners.
 NETWORK = [
     _edge("SIRT1", "MAPK1", 0.409, ascore=0.066, tscore=0.394),
     _edge("SIRT1", "TP53", 0.999, escore=0.999, dscore=0.9, tscore=0.886),
@@ -228,8 +228,7 @@ class TestGetInteractions:
     async def test_request_names_the_protein_and_threshold(self):
         seen: list[httpx.Request] = []
         await _network(_client(NETWORK, seen), required_score=700, limit=5)
-        # Fixing #31 may move this to /interaction_partners.
-        assert seen[0].url.path == "/api/json/network"
+        assert seen[0].url.path == "/api/json/interaction_partners"
         assert dict(seen[0].url.params) == {
             "identifiers": "9606.ENSP00000269305",
             "species": "9606",
@@ -286,6 +285,15 @@ class TestGetInteractions:
         network = await _network(_client(NETWORK), limit=3)
         assert network.interaction_count == len(network.interactions) == 3
 
+    @pytest.mark.parametrize(
+        "asked,used", [(-1, 1), (0, 1), (1, 1), (10_000, 10_000), (10_001, 10_000)]
+    )
+    async def test_limit_is_kept_within_bounds(self, asked, used):
+        seen: list[httpx.Request] = []
+        network = await _network(_client(NETWORK, seen), limit=asked)
+        assert seen[0].url.params["limit"] == str(used)
+        assert network.interaction_count == min(used, len(NETWORK))
+
     async def test_nothing_above_the_threshold_is_not_found(self):
         # STRING answers [] for a known protein with no link above the threshold.
         result = await _client([]).get_interactions(TP53, required_score=1000)
@@ -329,9 +337,6 @@ class TestGetInteractions:
         assert isinstance(result, ErrorEnvelope)
         assert result.error.code == ErrorCode.ENTITY_NOT_FOUND
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="T073: the answer is cut before it is sorted"
-    )
     async def test_limit_keeps_the_strongest_interactions(self):
         rows = [
             _edge("SIRT1", "TP53", 0.5),
@@ -341,15 +346,22 @@ class TestGetInteractions:
         network = await _network(_client(rows), limit=2)
         assert [i.score for i in network.interactions] == [0.9, 0.7]
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="#31: links between two partners are returned"
-    )
+    async def test_tied_interactions_stay_in_the_order_string_sent(self):
+        rows = [
+            _edge("TP53", "SIRT1", 0.9),
+            _edge("TP53", "MAPK1", 0.999, escore=0.5),
+            _edge("TP53", "AURKA", 0.999, escore=0.999),
+        ]
+        network = await _network(_client(rows), limit=2)
+        assert [i.preferred_name_b for i in network.interactions] == ["MAPK1", "AURKA"]
+
     async def test_every_interaction_involves_the_protein_that_was_asked_for(self):
         def api(request: httpx.Request) -> httpx.Response:
-            # /interaction_partners, which #31 points to, leaves out links between partners.
+            # /interaction_partners sends the protein asked for on side A, and leaves out the
+            # links between partners (#31).
+            partners = [_edge("TP53", name, 0.999) for name in ("SIRT1", "MAPK1", "AURKA")]
             partners_only = request.url.path.endswith("/interaction_partners")
-            rows = [r for r in NETWORK if not partners_only or "TP53" in r["preferredName_B"]]
-            return httpx.Response(200, json=rows)
+            return httpx.Response(200, json=partners if partners_only else NETWORK)
 
         network = await _network(connect(STRINGClient(), api))
         assert network.interactions

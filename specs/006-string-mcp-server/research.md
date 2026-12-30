@@ -24,17 +24,19 @@ From Technical Context NEEDS CLARIFICATION markers and unknowns:
 | Endpoint | Purpose | Key Parameters |
 |----------|---------|----------------|
 | `/json/resolve` | Map gene symbols to STRING protein IDs | identifiers, species, format=json |
-| `/json/network` | Get interaction network with evidence | identifiers, species, required_score, limit |
+| `/json/interaction_partners` | Get a protein's own interactions with evidence, strongest first | identifiers, species, required_score, limit |
 | `/json/get_link` | Generate network visualization URL | identifiers, species, network_flavor |
 
-**Decision**: Use `/json/resolve` for fuzzy search, `/json/network` for strict lookup, `/json/get_link` for utility.
+**Decision**: Use `/json/resolve` for fuzzy search, `/json/interaction_partners` for strict lookup, `/json/get_link` for utility.
 
 **Rationale**: These endpoints align with Fuzzy-to-Fact protocol:
 - `/resolve` returns multiple candidates with ranking
-- `/network` requires exact STRING ID and returns authoritative interaction data
+- `/interaction_partners` returns authoritative interaction data for the STRING ID it is given
 - `/get_link` is a simple URL builder (no API call needed)
 
 **Alternatives Considered**:
+- `/network`: used until 2026-12-29, then rejected (it also returns the links between two partners, sorted by protein, so cutting it to `limit` dropped the protein's own strongest interactions; #31)
+- Breaking ties by evidence score: Rejected for now (it needs every partner, 872 for TP53 at 0.7, to pick 10, and the one measurement so far, which favours it, is on a single gene; AGE-744)
 - TSV format: Rejected (harder to parse, no advantage over JSON)
 - `/image` endpoint: Rejected (requires pre-rendering, `/get_link` is sufficient)
 
@@ -164,7 +166,7 @@ class STRINGClient:
 **Decision**: Cross-references marked as optional in initial implementation.
 
 **Rationale**:
-- STRING `/network` endpoint doesn't return cross-references by default
+- STRING `/interaction_partners` endpoint doesn't return cross-references by default
 - Requires additional API calls (violates rate limit budget)
 - Can be added in future iteration with dedicated `/proteins` lookup
 

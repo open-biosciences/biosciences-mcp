@@ -35,7 +35,7 @@ to the search endpoint and verifying ranked results are returned with identifier
 
 4. **Given** an AI agent with limited context budget, **When** searching with `slim=True`,
    **Then** receive only id, name, and score for each candidate (~20 tokens per entity
-   instead of ~115).
+   instead of ~115), with the name on the candidates that have one (see SearchCandidate).
 
 ---
 
@@ -158,7 +158,8 @@ pagination envelope structure with working cursor traversal.
   set to null or empty string).
 
 - **FR-007**: All batch/list tools MUST support a `slim=True` parameter that returns
-  only id, name, and score fields (~20 tokens per entity).
+  only id, name, and score fields (~20 tokens per entity). In `search_genes` the name is
+  optional (see SearchCandidate).
 
 - **FR-008**: Strict tools MUST return UNRESOLVED_ENTITY error when passed raw
   strings instead of valid CURIEs.
@@ -180,7 +181,9 @@ pagination envelope structure with working cursor traversal.
 
 - **SearchCandidate**: A lightweight representation of a gene for search results,
   containing id, name, symbol, and relevance score. Can be expanded to full Gene
-  via strict lookup.
+  via strict lookup. The name is present on the first 10 candidates of each page and
+  omitted on the rest and where the lookup fails or takes too long, because HGNC needs
+  one more request for each name (research.md Q2).
 
 ## Success Criteria *(mandatory)*
 
@@ -205,6 +208,14 @@ pagination envelope structure with working cursor traversal.
   3 external databases per gene entity.
 
 - **SC-007**: System handles 100 concurrent agent requests without degradation.
+  *Known limit for `search_genes`*: each search sends up to 12 HGNC requests, 10 of them for
+  names, and HGNC allows 10 a second in total. Measured live on 2026-12-29, with the name
+  lookups sent one after another: 1 search took 2.9 to 4.9 s (0.8 to 1.2 s without names), 2 at
+  once 6.3 to 6.7 s with 8 of 10 names, 5 at once 7.1 to 8.4 s with 3 of 10. The lookups now
+  overlap, and a name found once is reused. A simulation that comes close to those timings
+  gives about 2 s, 3 s and 6 s, with 6 to 9 of 10 names at 5 at once; the live timing has not
+  been repeated. Past that, names give way first: at 20 different searches at once, each takes
+  about 10 s and about half of them return no names.
 
 ## Assumptions
 

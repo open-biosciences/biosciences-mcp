@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from biosciences_mcp.clients.base import LifeSciencesClient
+from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope
 
 ClientT = TypeVar("ClientT", bound=LifeSciencesClient)
 
@@ -73,7 +74,15 @@ class FakeClock:
         )
         monkeypatch.setattr(module, "asyncio", fake_asyncio)
         if hasattr(module, "time"):
-            monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=self.time))
+            monkeypatch.setattr(
+                module, "time", SimpleNamespace(monotonic=self.time, time=self.time)
+            )
+
+
+def skip_if_rate_limited(result: Any) -> None:
+    """Skip a live test when a 429 outlasted the client's retries (ADR-007 §2(e))."""
+    if isinstance(result, ErrorEnvelope) and result.error.code == ErrorCode.RATE_LIMITED:
+        pytest.skip("rate limit outlasted the retries")
 
 
 def to_dict(result: Any) -> Any:
