@@ -76,9 +76,10 @@ async def get_interactions(
     required_score: int = 400,
     limit: int = 10,
 ) -> InteractionNetwork | ErrorEnvelope:
-    """Get protein-protein interactions by STRING CURIE.
+    """Get a protein's strongest interactions by STRING CURIE.
 
-    Returns the interaction network with evidence scores for each edge.
+    Every interaction returned involves the protein asked for, strongest first, with its
+    evidence scores. Links between two of its partners are not included.
     Requires resolved CURIE from search_proteins.
 
     InteractionNetwork with interactions and evidence scores, or ErrorEnvelope on failure.
@@ -89,7 +90,7 @@ async def get_interactions(
         required_score=700,
         limit=10
     )
-    # Returns MDM2, ATM, BRCA1 interactions with evidence breakdown
+    # Returns 10 TP53 interactions, all scored 0.999, with evidence breakdown
 
     Args:
         string_id: STRING CURIE in format 'STRING:<taxid>.ENSP<id>'
@@ -98,7 +99,10 @@ async def get_interactions(
                         400 = medium confidence (default).
                         700 = high confidence.
                         900 = highest confidence.
-        limit: Maximum number of interactions to return.
+        limit: Maximum number of interactions to return (1-10,000, default 10). If
+               interaction_count equals the limit, there may be more: a partner missing from
+               the list is not proof of no interaction. Well-studied proteins have dozens of
+               partners tied at the top score, in no meaningful order.
     """
     client = await get_client()
     return await client.get_interactions(

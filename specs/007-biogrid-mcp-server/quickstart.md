@@ -58,7 +58,7 @@ search_result = await client.call_tool("search_genes", {
       "symbol": "TP53",
       "organism": "Homo sapiens",
       "taxon_id": 9606,
-      "interaction_count": 14523
+      "interaction_count": 6125
     }
   ],
   "pagination": {"cursor": null, "total_count": 1, "page_size": 1}
@@ -174,13 +174,46 @@ mouse_result = await client.call_tool("get_interactions", {
 })
 
 # Compare conserved interactions
-human_partners = {i["symbol_b"] for i in human_result["interactions"]}
-mouse_partners = {i["symbol_b"] for i in mouse_result["interactions"]}
-conserved = human_partners & mouse_partners
+# (the queried gene can be on either side of an interaction; mouse Tp53 is TRP53 in BioGRID)
+def partners(result, symbol):
+    return {
+        i["symbol_b"] if i["symbol_a"] == symbol else i["symbol_a"]
+        for i in result["interactions"]
+    }
+
+conserved = partners(human_result, "TP53") & partners(mouse_result, "TRP53")
 
 print(f"Conserved interactions: {conserved}")
 # {'MDM2', 'ATM', 'BRCA1', ...}
 ```
+
+### Workflow 5: Partner Overview for a Well-Connected Gene
+
+**Goal**: See every partner and its evidence without loading each interaction
+
+```python
+result = await client.call_tool("get_interactions", {
+    "gene_symbol": "HER2",  # An alias works if it names one gene
+    "slim": True
+})
+
+{
+  "query_gene": "HER2",
+  "official_symbol": "ERBB2",  # Only shown for an alias
+  "partners": [
+    {"partner": "EGFR", "physical": {"Affinity Capture-Western": 19, ...}, ...},
+    ...
+  ],
+  "physical_count": 1172,
+  "genetic_count": 21,
+  "total_count": 1193
+}
+
+# Partners with genetic evidence, such as synthetic lethality
+genetic = [p for p in result["partners"] if "genetic" in p]
+```
+
+Use full mode for PubMed IDs and throughput.
 
 ## Error Handling
 
@@ -257,6 +290,31 @@ search = await client.call_tool("search_genes", {
 })
 # Returns interaction_count confirming gene exists
 # Then use confirmed symbol for get_interactions
+```
+
+### Example: Alias of Several Genes
+
+```python
+# Mistake: MLL2 is a synonym of two genes
+result = await client.call_tool("get_interactions", {
+    "gene_symbol": "MLL2"
+})
+
+# Error response:
+{
+  "success": false,
+  "error": {
+    "code": "UNRESOLVED_ENTITY",
+    "message": "MLL2 is a synonym of several genes: KMT2D, KMT2B",
+    "recovery_hint": "Compare them with search_genes, then call again with one: KMT2D, KMT2B.",
+    "invalid_input": "MLL2"
+  }
+}
+
+# Fix: Use the official symbol
+result = await client.call_tool("get_interactions", {
+    "gene_symbol": "KMT2D"
+})
 ```
 
 ## Common Patterns

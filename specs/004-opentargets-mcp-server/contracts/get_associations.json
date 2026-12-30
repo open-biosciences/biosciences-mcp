@@ -12,14 +12,14 @@
       },
       "disease_id": {
         "type": ["string", "null"],
-        "description": "Optional EFO disease ID to filter associations (e.g., 'EFO_0000616' for neoplasm). If provided, returns only the association for that specific disease.",
-        "pattern": "^EFO_\\d+$",
+        "description": "Optional disease ID to filter associations, from any vocabulary Open Targets uses (e.g., 'MONDO_0005070' for neoplasm). If provided, returns only the association for that specific disease.",
+        "pattern": "^(?:[A-Z]+|Orphanet)_[A-Za-z]*\\d[A-Za-z0-9]*$",
         "default": null,
-        "examples": ["EFO_0000616", "EFO_0000311"]
+        "examples": ["MONDO_0005070", "MONDO_0004992"]
       },
       "cursor": {
         "type": ["string", "null"],
-        "description": "Opaque cursor for pagination. Pass from previous response for next page.",
+        "description": "Opaque cursor for pagination. Pass from previous response for next page. Ignored when disease_id is given.",
         "default": null
       },
       "page_size": {
@@ -50,8 +50,8 @@
                 },
                 "disease_id": {
                   "type": "string",
-                  "pattern": "^EFO_\\d+$",
-                  "description": "EFO disease ID"
+                  "minLength": 1,
+                  "description": "Disease, trait or process ID as Open Targets sends it"
                 },
                 "disease_name": {
                   "type": "string",
@@ -98,12 +98,12 @@
     {
       "code": "UNRESOLVED_ENTITY",
       "condition": "Target ID or disease ID format invalid",
-      "recovery_hint": "Target ID must match ENSG[11 digits]. Disease ID must match EFO_[digits]. Use search_targets to find valid target IDs."
+      "recovery_hint": "Target ID must match ENSG[11 digits]. Disease ID must be one this tool returns, such as MONDO_0005070 or MONDO_0004975. Use search_targets to find valid target IDs."
     },
     {
       "code": "ENTITY_NOT_FOUND",
-      "condition": "Valid target ID format but not found in Open Targets, or no associations exist",
-      "recovery_hint": "Target not found or has no disease associations in Open Targets. Verify the Ensembl ID or use search_targets."
+      "condition": "Valid target ID format but not found in Open Targets. A target or disease without associations gives an empty list instead",
+      "recovery_hint": "Target not found in Open Targets. Verify the Ensembl ID or use search_targets."
     },
     {
       "code": "RATE_LIMITED",
@@ -112,7 +112,7 @@
     },
     {
       "code": "UPSTREAM_ERROR",
-      "condition": "Open Targets GraphQL API unavailable or returned unexpected error",
+      "condition": "Open Targets GraphQL API unavailable or returned unexpected error, or an association lacks required data. The message then names the association (spec 016)",
       "recovery_hint": "Open Targets API temporarily unavailable - retry in 60 seconds"
     }
   ],
@@ -127,7 +127,7 @@
         "items": [
           {
             "target_id": "ENSG00000141510",
-            "disease_id": "EFO_0000616",
+            "disease_id": "MONDO_0005070",
             "disease_name": "neoplasm",
             "score": 0.85,
             "evidence_count": 142,
@@ -135,7 +135,7 @@
           },
           {
             "target_id": "ENSG00000141510",
-            "disease_id": "EFO_0000311",
+            "disease_id": "MONDO_0004992",
             "disease_name": "cancer",
             "score": 0.78,
             "evidence_count": 98,
@@ -153,13 +153,13 @@
       "name": "Filter by specific disease",
       "request": {
         "target_id": "ENSG00000141510",
-        "disease_id": "EFO_0000616"
+        "disease_id": "MONDO_0005070"
       },
       "response": {
         "items": [
           {
             "target_id": "ENSG00000141510",
-            "disease_id": "EFO_0000616",
+            "disease_id": "MONDO_0005070",
             "disease_name": "neoplasm",
             "score": 0.85,
             "evidence_count": 142,

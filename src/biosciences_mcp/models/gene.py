@@ -23,7 +23,7 @@ class SearchCandidate(OmitNoneModel):
 
     id: Annotated[str, Field(pattern=r"^HGNC:\d+$", description="HGNC CURIE")]
     symbol: str = Field(description="Official gene symbol")
-    name: str = Field(description="Full gene name")
+    name: str | None = Field(default=None, description="Full gene name, if it was looked up")
     score: float = Field(ge=0.0, le=1.0, description="Relevance score (0.0-1.0)")
 
     @field_validator("id")

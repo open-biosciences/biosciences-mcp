@@ -8,6 +8,7 @@ description: |
   Search for a gene in BioGRID and confirm it exists in the database.
   Queries the BioGRID /interactions endpoint with format=count for lightweight
   existence verification (~200ms). Returns interaction_count metadata.
+  An alias returns the official symbol of each gene it names (spec 017).
   Nonexistent genes receive ENTITY_NOT_FOUND error.
   Client-side regex serves as fail-fast guard only.
 
@@ -56,8 +57,9 @@ api_call:
     format: "count"
     accesskey: "{api_key}"
   response: |
-    Single integer (text/plain). Example: "14523"
-    count == 0 → ENTITY_NOT_FOUND
+    Single integer (text/plain). Example: "6125"
+    count == 0 → ask again without searchNames, as JSON, and look for genes that list the
+    name as a synonym (spec 017). None → ENTITY_NOT_FOUND
     count > 0 → BioGridSearchCandidate with interaction_count
 
 output:
@@ -69,7 +71,7 @@ output:
       - symbol: "TP53"
         organism: "Homo sapiens"
         taxon_id: 9606
-        interaction_count: 14523
+        interaction_count: 6125
     pagination:
       cursor: null
       total_count: 1
@@ -87,7 +89,8 @@ errors:
     http_status: 404
     message: "Gene not found in BioGRID: {symbol}"
     recovery_hint: "Verify gene symbol is correct. Use HGNC search_genes for official symbol resolution."
-    trigger: BioGRID API returns count == 0
+    trigger: No gene has the name as its official symbol or lists it as a synonym
+    note: If BioGRID has rows for the name, the hint points to entrez search_genes instead
     example_invalid_input: "ZZZZZ99"
 
   UPSTREAM_ERROR:
@@ -114,7 +117,7 @@ examples:
         - symbol: "TP53"
           organism: "Homo sapiens"
           taxon_id: 9606
-          interaction_count: 14523
+          interaction_count: 6125
       pagination:
         cursor: null
         total_count: 1
@@ -129,7 +132,22 @@ examples:
         - symbol: "TP53"
           organism: "Homo sapiens"
           taxon_id: 9606
-          interaction_count: 14523
+          interaction_count: 6125
+      pagination:
+        cursor: null
+        total_count: 1
+        page_size: 1
+
+  - name: Alias of one gene
+    input:
+      query: "HER2"
+      organism: 9606
+    output:
+      items:
+        - symbol: "ERBB2"
+          organism: "Homo sapiens"
+          taxon_id: 9606
+          interaction_count: 1216
       pagination:
         cursor: null
         total_count: 1
@@ -150,7 +168,8 @@ usage_notes:
   - Gene symbols are case-insensitive; normalized to uppercase by client
   - Fail-fast regex guard prevents invalid API calls (alphanumeric + hyphens, 2+ chars)
   - Primary validation is BioGRID API with format=count (~200ms lightweight check)
-  - searchNames=true enables synonym matching for broader coverage
+  - interaction_count includes other species, which get_interactions leaves out by default
+  - searchNames=true matches official symbols; an alias returns the official symbol of each gene it names (spec 017)
   - Presence in results confirms gene exists in BioGRID; nonexistent genes get ENTITY_NOT_FOUND
   - Always search before calling get_interactions (Constitution Principle II)
 

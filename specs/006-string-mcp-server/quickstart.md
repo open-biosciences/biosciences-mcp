@@ -67,7 +67,7 @@ network = await client.call_tool("get_interactions", {
     "limit": 10
 })
 
-# Result: InteractionNetwork with MDM2, ATM, BRCA1, etc.
+# Result: InteractionNetwork of TP53's own interactions, strongest first (shape only)
 {
   "id": "STRING:9606.ENSP00000269305",
   "preferred_name": "TP53",

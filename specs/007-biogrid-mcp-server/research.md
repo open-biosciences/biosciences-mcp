@@ -21,7 +21,7 @@
 |-----------|------|-------------|
 | `accesskey` | string (required) | API key from BioGRID registration |
 | `geneList` | string | Pipe-separated gene symbols (e.g., "TP53\|MDM2") |
-| `searchNames` | boolean | Whether to search gene names/synonyms (default: false) |
+| `searchNames` | boolean | Match official symbols only; if omitted, synonyms match too (corrected by spec 017) |
 | `includeInteractors` | boolean | Include interacting partners (default: false) |
 | `includeInteractorInteractions` | boolean | Include interactions between interactors (default: false) |
 | `taxId` | integer | NCBI Taxonomy ID filter (e.g., 9606 for human) |
@@ -45,7 +45,7 @@
 - **BioGRID Behavior**: Accepts gene symbols case-insensitively, normalizes to uppercase
 - **Symbol Format**: Typically 1-15 alphanumeric characters, may include hyphens (e.g., "TP53", "HLA-A")
 - **Invalid Symbols**: BioGRID returns count of 0 (empty result set), not error
-- **Synonym Handling**: `searchNames=true` enables search by gene name or synonym
+- **Synonym Handling**: `searchNames=true` matches official symbols only. Without it, BioGRID also matches synonyms (corrected by spec 017)
 - **Count Endpoint**: `format=count` on `/interactions/` returns a single integer (~200ms response)
 
 **Decision**: API-backed search using `/interactions?format=count&searchNames=true`
@@ -53,9 +53,9 @@
 **Rationale**:
 - Confirms gene exists in BioGRID database; prevents hallucinated gene symbols per Constitution Principle II
 - `format=count` is lightweight (~200ms) — returns single integer, not full interaction data
-- `searchNames=true` matches gene synonyms for broader coverage
+- `searchNames=true` matches official symbols; if there are none, the name is resolved as an alias (corrected by spec 017)
 - Client-side regex serves as fail-fast guard only (prevents invalid API calls)
-- `count == 0` → ENTITY_NOT_FOUND error (gene not in BioGRID)
+- `count == 0` → resolve the name as an alias; if no gene lists it, ENTITY_NOT_FOUND error (changed by spec 017)
 - `count > 0` → return BioGridSearchCandidate with `interaction_count` metadata
 
 **Validation Pattern**:

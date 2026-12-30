@@ -166,7 +166,8 @@
           "type": "string"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "Full gene name. Present on the first 10 candidates of a page unless its lookup failed; omitted otherwise"
         },
         "score": {
           "type": "number",
@@ -174,7 +175,7 @@
           "maximum": 1
         }
       },
-      "required": ["id", "symbol", "name", "score"]
+      "required": ["id", "symbol", "score"]
     },
     "PaginationEnvelope": {
       "type": "object",

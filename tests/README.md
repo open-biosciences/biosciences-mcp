@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**875+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,410+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -41,7 +41,7 @@ Traditional unit tests can't validate this. We need a multi-layered strategy.
 
 ### Act I: Unit Tests — The Foundation
 
-**Location:** `tests/unit/` (19 files, ~6,300 lines)
+**Location:** `tests/unit/` (35 files, ~9,200 lines)
 
 **Purpose:** Validate components in isolation, with no network required.
 
@@ -283,16 +283,7 @@ survive a per-test loop.
 
 ---
 
-### Supporting Cast: Manual & Gap Tests
-
-**Manual Tests** (`tests/manual/`)
-- Debugging external service issues (Cloudflare blocking, rate limits)
-- Not run in CI/CD
-- Example: `test_ct_headers.py` diagnoses ClinicalTrials.gov TLS fingerprinting
-
-**Gap Tests** (`tests/gaps/`)
-- Validate grounding capabilities (synonym extraction)
-- Identify missing features for future development
+### Supporting Cast: Contract Tests
 
 **Contract Tests** (`tests/contract/`)
 - See Act IV below
@@ -495,28 +486,28 @@ def check_api_available():
 
 | Server | Unit | Integration | Total | Status |
 |--------|------|-------------|-------|--------|
-| HGNC | 14 | 7 | 21 | ✅ |
+| HGNC | 102 | 7 | 109 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
 | ChEMBL | 42 | 20 | 62 | ✅ |
-| Open Targets | 0 | 9 | 9 | ✅ |
-| STRING | 0 | 11 | 11 | ✅ |
-| BioGRID | 0 | 11 | 11 | ✅ |
+| Open Targets | 32 | 11 | 43 | ✅ |
+| STRING | 109 | 15 | 124 | ✅ |
+| BioGRID | 48 | 17 | 65 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |
 | Entrez | 38 | 20 | 58 | ✅ |
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
-| ClinicalTrials | 13 | 0* | 13 | ✅ |
-| **Total** | **267** | **198** | **465+** | |
+| ClinicalTrials | 34 | 15* | 49 | ✅ |
+| **Total** | **565** | **225** | **790+** | |
 
-*ClinicalTrials.gov integration tests blocked by Cloudflare; use manual curl testing.
+*ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
-Contract tier (all servers, not per-server): **106** serialisation cases (unit) and
-**69** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
-skip without `DRUGBANK_API_KEY`.
+Contract tier (all servers, not per-server): **104** serialisation cases (unit) and
+**70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
+skip without `DRUGBANK_API_KEY`. The tool-surface guard (spec 015) adds **138** unit cases.
 
-Marker totals on 2026-09-03: `unit` 557 (453 + 104 contract), `integration` 363
-(294 + 69 contract), `e2e` 4.
+Marker totals on 2026-12-30: `unit` 1,041 (799 + 242 contract, 17 of them expected failures), `integration` 374
+(304 + 70 contract), `e2e` 4.
 
 ---
 

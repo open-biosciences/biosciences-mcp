@@ -1,0 +1,78 @@
+{
+  "totalCount": 1167,
+  "studies": [
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT01621321",
+          "officialTitle": "A Randomized Controlled Trial of Voriconazole in Allergic Bronchopulmonary Aspergillosis"
+        },
+        "statusModule": {
+          "overallStatus": "COMPLETED"
+        },
+        "descriptionModule": {
+          "briefSummary": "This is a research project to evaluate the efficacy and safety of two different treatment protocols in Allergic bronchopulmonary Aspergillosis."
+        },
+        "conditionsModule": {
+          "conditions": [
+            "Allergic Bronchopulmonary Aspergillosis"
+          ]
+        },
+        "designModule": {
+          "phases": [
+            "PHASE2",
+            "PHASE3"
+          ]
+        },
+        "armsInterventionsModule": {
+          "interventions": [
+            {
+              "name": "Prednisolone"
+            },
+            {
+              "name": "Voriconazole"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT01924208",
+          "officialTitle": "T Cell and Interferon Expression in Tonsils After Sublingual Immunotherapy and/or Nasal Live Attenuated Influenza Vaccine"
+        },
+        "statusModule": {
+          "overallStatus": "UNKNOWN"
+        },
+        "descriptionModule": {
+          "briefSummary": "Hypotheses\n\n1. Immunotherapy induces tolerogenic effects to allergens in T cell regulation in tonsils.\n2. Influenza vaccination induces a strong interferon response and decreases Th2 response in tonsils.\n3. Influenza vaccination as an adjuvant on immunotherapy induces a better response to immunotherapy."
+        },
+        "conditionsModule": {
+          "conditions": [
+            "Healthy"
+          ]
+        },
+        "designModule": {
+          "phases": [
+            "PHASE3"
+          ]
+        },
+        "armsInterventionsModule": {
+          "interventions": [
+            {
+              "name": "Timothy, Phleum pretense"
+            },
+            {
+              "name": "Live attenuated influenza virus"
+            },
+            {
+              "name": "Timothy + attenuated influenza virus"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "nextPageToken": "ZVd75sGOmvk2wRk2CJf6_LLhwYqWP8cod7KrgP4bnz2UuvE"
+}

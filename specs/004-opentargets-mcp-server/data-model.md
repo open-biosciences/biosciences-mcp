@@ -189,8 +189,7 @@ class Association(BaseModel):
 
     disease_id: str = Field(
         ...,
-        description="EFO disease ID (e.g., 'EFO_0000616' for neoplasm)",
-        pattern=r"^EFO_\d+$"
+        description="Disease, trait or process ID as Open Targets sends it (e.g., 'MONDO_0005070')"
     )
 
     disease_name: str = Field(
@@ -221,7 +220,7 @@ class Association(BaseModel):
         "json_schema_extra": {
             "examples": [{
                 "target_id": "ENSG00000141510",
-                "disease_id": "EFO_0000616",
+                "disease_id": "MONDO_0005070",
                 "disease_name": "neoplasm",
                 "score": 0.85,
                 "evidence_count": 142,
@@ -233,7 +232,7 @@ class Association(BaseModel):
 
 **Validation Rules**:
 - `target_id` MUST match `^ENSG\d{11}$`
-- `disease_id` MUST match `^EFO_\d+$`
+- `disease_id` MUST NOT be blank; it is returned as Open Targets sends it, from any vocabulary (changed by spec 016)
 - `score` MUST be in range [0.0, 1.0]
 - `evidence_count` MUST be >= 0
 - `evidence_sources` defaults to empty list (never None)
@@ -292,12 +291,12 @@ When transforming Open Targets GraphQL results to our schema, apply these normal
 | UniProt accession | `UniProtKB:ACCESSION` | `P04637` → `UniProtKB:P04637` |
 | DrugBank ID (short) | `DB:NNNNN` | `00001` → `DB:00001` |
 | ChEMBL ID | `CHEMBL:NNNNN` | `1993` → `CHEMBL:1993` |
-| EFO ID | `EFO:NNNNN` or `EFO_NNNNN` | `EFO_0000616` → `EFO_0000616` |
+| Disease ID | Unchanged, from any vocabulary | `MONDO_0005070` → `MONDO_0005070` |
 
 **Regex Patterns**:
 ```python
 ENSEMBL_GENE_ID_PATTERN = r"^ENSG\d{11}$"
-EFO_DISEASE_ID_PATTERN = r"^EFO_\d+$"
+DISEASE_ID_PATTERN = r"^(?:[A-Z]+|Orphanet)_[A-Za-z]*\d[A-Za-z0-9]*$"  # caller input only (spec 016)
 HGNC_CURIE_PATTERN = r"^HGNC:\d+$"
 ```
 
@@ -376,7 +375,7 @@ HGNC_CURIE_PATTERN = r"^HGNC:\d+$"
 ```json
 {
   "target_id": "ENSG00000141510",
-  "disease_id": "EFO_0000616",
+  "disease_id": "MONDO_0005070",
   "disease_name": "neoplasm",
   "score": 0.85,
   "evidence_count": 142,
@@ -416,7 +415,7 @@ __all__ = [
 
 All models use Pydantic v2 validators:
 - Ensembl ID format validation via `pattern` field constraint
-- EFO ID format validation via `pattern` field constraint
+- Disease IDs and names must not be blank; their format is not checked (changed by spec 016)
 - Optional fields default to None (not omitted)
 - Cross-references use omit-if-null pattern (Constitution Principle III)
 

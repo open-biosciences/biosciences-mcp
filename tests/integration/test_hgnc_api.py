@@ -9,6 +9,7 @@ import pytest
 from biosciences_mcp.clients import HGNCClient
 from biosciences_mcp.models.envelopes import ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.gene import Gene
+from tests.utils import skip_if_rate_limited
 
 
 @pytest.mark.integration
@@ -26,6 +27,7 @@ class TestHGNCClientIntegration:
     async def test_search_genes_brca1(self, client: HGNCClient):
         """Test fuzzy search for BRCA1."""
         result = await client.search_genes("BRCA1")
+        skip_if_rate_limited(result)
 
         assert isinstance(result, PaginationEnvelope)
         assert len(result.items) > 0
@@ -34,6 +36,7 @@ class TestHGNCClientIntegration:
         brca1 = next((c for c in result.items if c.symbol == "BRCA1"), None)
         assert brca1 is not None
         assert brca1.id == "HGNC:1100"
+        assert brca1.name == "BRCA1 DNA repair associated"
 
     async def test_search_genes_pagination(self, client: HGNCClient):
         """Test pagination with a broad search."""
@@ -95,7 +98,11 @@ class TestHGNCClientIntegration:
 
         # Find TP53 in results
         tp53_candidate = next(
-            (c for c in search_result.items if "TP53" in c.symbol or "p53" in c.name.lower()),
+            (
+                c
+                for c in search_result.items
+                if "TP53" in c.symbol or "p53" in (c.name or "").lower()
+            ),
             None,
         )
         assert tp53_candidate is not None

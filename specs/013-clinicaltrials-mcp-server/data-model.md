@@ -345,6 +345,7 @@ class ErrorDetails(BaseModel):
 | `protocolSection.eligibilityModule.eligibilityCriteria` | `eligibility_criteria.criteria_text` | Formatted text |
 | `protocolSection.eligibilityModule.minimumAge` | `eligibility_criteria.minimum_age` | String |
 | `protocolSection.eligibilityModule.sex` | `eligibility_criteria.sex` | ALL, FEMALE, MALE |
+| `protocolSection.eligibilityModule.healthyVolunteers` | `eligibility_criteria.accepts_healthy_volunteers` | Boolean; `false` when unreported |
 | `protocolSection.conditionsModule.conditions` | `conditions` | Array (search only) |
 | `protocolSection.armsInterventionsModule.interventions[].name` | `interventions` | Array (search only) |
 | `derivedSection.miscInfoModule.versionHolder` | - | Ignored |

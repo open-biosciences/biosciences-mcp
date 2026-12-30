@@ -2,9 +2,7 @@
 
 These tests make live API calls to ClinicalTrials.gov and require internet connectivity.
 
-NOTE: These tests are SKIPPED due to Cloudflare TLS fingerprinting that blocks Python httpx
-clients with 403 Forbidden. The API itself works correctly (verified via curl).
-See CLAUDE.md "Manual Testing" section for curl-based verification commands.
+They skip only when `check_clinicaltrials_available` finds the API refusing this client.
 
 Run with:
     uv run pytest tests/integration/test_clinicaltrials_api.py -v -m integration
@@ -12,19 +10,12 @@ Run with:
 
 import pytest
 
-# Skip entire module due to Cloudflare blocking Python clients
-pytestmark = [
-    pytest.mark.clinicaltrials,
-    pytest.mark.skip(
-        reason="ClinicalTrials.gov Cloudflare blocks Python httpx clients (403 Forbidden). "
-        "API verified working via curl. See CLAUDE.md for manual test commands."
-    ),
-]
-
 from biosciences_mcp.clients.clinicaltrials import ClinicalTrialsClient
 from biosciences_mcp.models.envelopes import ErrorCode, ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.trial import Trial
 from biosciences_mcp.models.trial_location import TrialLocation
+
+pytestmark = [pytest.mark.clinicaltrials]
 
 # ==============================================================================
 # Fixtures
@@ -32,8 +23,8 @@ from biosciences_mcp.models.trial_location import TrialLocation
 
 
 @pytest.fixture
-async def client():
-    """Create a ClinicalTrials client for testing."""
+async def client(check_clinicaltrials_available):
+    """Create a ClinicalTrials client; skips if the API is unavailable."""
     client_instance = ClinicalTrialsClient()
     yield client_instance
     await client_instance.close()
@@ -70,8 +61,7 @@ class TestSearchTrialsIntegration:
 
         # Verify pagination metadata
         assert result.pagination is not None
-        assert "page_size" in result.pagination
-        assert result.pagination["page_size"] == 10
+        assert result.pagination.page_size == 10
 
     async def test_multi_filter_search(self, client: ClinicalTrialsClient):
         """T016: Multi-filter search (condition + phase + status)."""
@@ -133,10 +123,10 @@ class TestSearchTrialsIntegration:
         page1_ids = [item.id for item in page1.items]
 
         # If there's a next page cursor, fetch it
-        if page1.pagination.get("cursor"):
+        if page1.pagination.cursor:
             page2 = await client.search_trials(
                 query="asthma",
-                cursor=page1.pagination["cursor"],
+                cursor=page1.pagination.cursor,
                 page_size=5,
             )
 
@@ -165,6 +155,8 @@ class TestGetTrialIntegration:
         assert result.id == "NCT:00461032"
         assert len(result.title) > 0
         assert len(result.brief_summary) > 0
+        assert result.phase == "PHASE3"
+        assert result.enrollment == 1162
         assert result.status is not None
         assert result.protocol is not None
         assert result.protocol.study_type is not None
@@ -241,7 +233,7 @@ class TestGetTrialLocationsIntegration:
     async def test_multi_site_trial_with_contact_info(self, client: ClinicalTrialsClient):
         """T048: Multi-site trial returns locations with contact info."""
         # Use a known multi-site trial
-        result = await client.get_trial_locations("NCT:00461032")
+        result = await client.get_trial_locations("NCT:03290248")
 
         assert isinstance(result, list)
         # This trial should have locations
@@ -262,40 +254,19 @@ class TestGetTrialLocationsIntegration:
         assert hasattr(first_location, "contact_email")
 
     async def test_international_trial_state_omission(self, client: ClinicalTrialsClient):
-        """T049: International trial (non-US) omits state field."""
-        # Search for trials with international locations
-        # This test is challenging because we need to find a trial with non-US locations
-        # We'll use NCT:00461032 and check if any locations are international
-
-        result = await client.get_trial_locations("NCT:00461032")
+        """T049: A site without a state omits the field; a US site keeps it."""
+        # NCT00478335 has one US site and one Danish site
+        result = await client.get_trial_locations("NCT:00478335")
 
         assert isinstance(result, list)
-        if len(result) > 0:
-            # Check if any locations have state=None for non-US countries
-            for location in result:
-                if location.country not in ["United States", "Canada"]:
-                    # Non-US/Canada locations should not have state
-                    data = location.model_dump(exclude_none=True)
-                    # State should be omitted for international locations
-                    if "state" in data:
-                        # If state is present, it should only be for US/Canada
-                        assert location.country in ["United States", "Canada"]
+        by_country = {loc.country: loc.model_dump(exclude_none=True) for loc in result}
+        assert "state" not in by_country["Denmark"]
+        assert by_country["United States"]["state"]
 
     async def test_trial_with_no_facilities_empty_array(self, client: ClinicalTrialsClient):
-        """T050: Trial with no facilities returns empty array.
-
-        Note: Most trials have locations, so we may need to mock this scenario
-        or find a trial without locations. For now, we'll test that the
-        return type is always a list (even if empty).
-        """
-        # Try to find a trial that might not have locations
-        # Observational studies sometimes don't have facilities
-        result = await client.get_trial_locations("NCT:00461032")
-
-        # Result should always be a list (may be empty)
-        assert isinstance(result, list)
-        # NCT00461032 has locations, so we expect > 0
-        # But the test validates the return type
+        """T050: Trial with no facilities returns an empty list, not an error."""
+        # NCT00461032 lists no locations upstream
+        assert await client.get_trial_locations("NCT:00461032") == []
 
     async def test_invalid_nct_id_returns_unresolved_entity(self, client: ClinicalTrialsClient):
         """T051: Invalid NCT ID returns UNRESOLVED_ENTITY error."""

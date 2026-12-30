@@ -7,15 +7,18 @@ and error handling following ADR-001 async-first architecture.
 import asyncio
 import os
 import time
+from collections import Counter
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from biosciences_mcp.clients.base import LifeSciencesClient
 from biosciences_mcp.models.biogrid import (
     GENE_SYMBOL_PATTERN,
     BioGridCrossReferences,
     BioGridSearchCandidate,
+    Gene,
     GeneticInteraction,
     InteractionResult,
 )
@@ -27,6 +30,15 @@ from biosciences_mcp.models.envelopes import (
     PaginationEnvelope,
 )
 
+# Species that BioGRID accepts but reports under the ID of the strain it curates.
+SPECIES_STRAINS = {4932: 559292, 4896: 284812}
+
+# BioGRID uses NCBI Gene symbols, which can differ from HGNC's: MT-CO1 is COX1.
+NCBI_SYMBOL_HINT = (
+    "BioGRID uses NCBI Gene symbols, so MT-CO1 is COX1. Find this gene's symbol with "
+    "entrez search_genes, then call again with it."
+)
+
 
 def _safe_int(value: str | int | None) -> int | None:
     """Safely convert value to int, treating '-' and empty strings as None."""
@@ -36,6 +48,12 @@ def _safe_int(value: str | int | None) -> int | None:
         return int(value)
     except (ValueError, TypeError):
         return None
+
+
+def _gene_on(row: dict[str, Any], side: str) -> Gene:
+    """Return the gene on one side of a BioGRID row. An unknown species is 0."""
+    symbol = (row.get(f"OFFICIAL_SYMBOL_{side}") or "").upper()
+    return Gene(symbol, _safe_int(row.get(f"ORGANISM_{side}")) or 0)
 
 
 class BioGridClient(LifeSciencesClient):
@@ -118,6 +136,81 @@ class BioGridClient(LifeSciencesClient):
 
         return response
 
+    @staticmethod
+    def _http_error(status: int, invalid_input: str) -> ErrorEnvelope:
+        """Describe an HTTP failure that is left after retries."""
+        code, message, hint = {
+            401: (
+                ErrorCode.UPSTREAM_ERROR,
+                "BioGRID API authentication failed",
+                "Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/",
+            ),
+            429: (
+                ErrorCode.RATE_LIMITED,
+                "BioGRID API rate limit exceeded after retries",
+                "Wait 1 second before retrying. Rate limit: 2 req/sec",
+            ),
+            503: (
+                ErrorCode.UPSTREAM_ERROR,
+                "BioGRID API temporarily unavailable after retries",
+                "Service is overloaded. Wait and retry in 30 seconds",
+            ),
+        }.get(
+            status,
+            (
+                ErrorCode.UPSTREAM_ERROR,
+                f"BioGRID API error: {status}",
+                "Check BioGRID API status or try again later",
+            ),
+        )
+        return ErrorEnvelope(
+            error=ErrorDetail(
+                code=code, message=message, recovery_hint=hint, invalid_input=invalid_input
+            )
+        )
+
+    async def _query(
+        self,
+        symbol: str,
+        organism: int,
+        *,
+        official_only: bool,
+        exclude_other_species: bool,
+        count: bool = False,
+    ) -> httpx.Response:
+        """Ask BioGRID for the interactions of a name, or how many there are.
+
+        By default BioGRID also matches synonyms, so the rows can belong to several genes.
+        """
+        params = {
+            "geneList": symbol,
+            "taxId": organism,
+            "interSpeciesExcluded": "true" if exclude_other_species else "false",
+            "format": "count" if count else "json",
+        }
+        if official_only:
+            params["searchNames"] = "true"
+        response = await self._rate_limited_get(f"{self.BASE_URL}/interactions/", params)
+        response.raise_for_status()
+        return response
+
+    @staticmethod
+    def _genes_listing(name: str, taxon: int, rows: list[dict[str, Any]]) -> list[tuple[Gene, int]]:
+        """Return the genes of a species that list a name as a synonym or systematic name.
+
+        Each comes with the number of rows it is in, largest first.
+        """
+        counts: Counter[Gene] = Counter()
+        for row in rows:
+            genes = set()
+            for side in "AB":
+                names = (row.get(f"SYNONYMS_{side}") or "").upper().split("|")
+                names.append((row.get(f"SYSTEMATIC_NAME_{side}") or "").upper())
+                if name in names and _safe_int(row.get(f"ORGANISM_{side}")) == taxon:
+                    genes.add(_gene_on(row, side))
+            counts.update(genes)
+        return sorted(counts.items(), key=lambda item: (-item[1], item[0].symbol))
+
     async def search_genes(
         self, query: str, organism: int = 9606, *, slim: bool = False
     ) -> PaginationEnvelope[BioGridSearchCandidate] | ErrorEnvelope:
@@ -162,46 +255,31 @@ class BioGridClient(LifeSciencesClient):
 
         # Query BioGRID API with format=count for lightweight existence check
         try:
-            url = f"{self.BASE_URL}/interactions/"
-            params = {
-                "geneList": symbol,
-                "taxId": organism,
-                "searchNames": "true",
-                "format": "count",
-            }
-
-            response = await self._rate_limited_get(url, params)
-
-            # Handle rate limiting / server errors after retries
-            if response.status_code == 429:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.RATE_LIMITED,
-                        message="BioGRID API rate limit exceeded after retries",
-                        recovery_hint="Wait 1 second before retrying. Rate limit: 2 req/sec",
-                        invalid_input=query,
-                    )
-                )
-            if response.status_code == 503:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.UPSTREAM_ERROR,
-                        message="BioGRID API temporarily unavailable after retries",
-                        recovery_hint="Service is overloaded. Wait and retry in 30 seconds",
-                        invalid_input=query,
-                    )
-                )
-            response.raise_for_status()
+            response = await self._query(
+                symbol, organism, official_only=True, exclude_other_species=False, count=True
+            )
 
             # format=count returns a single integer as text
             count = int(response.text.strip())
+            found = [(symbol, count)] if count else []
+            hint = "Verify gene symbol is correct. Use HGNC search_genes for official symbol resolution."
 
-            if count == 0:
+            if not found:  # The name may be an alias, of one gene or several
+                response = await self._query(
+                    symbol, organism, official_only=False, exclude_other_species=False
+                )
+                rows = list((response.json() or {}).values())
+                taxon = SPECIES_STRAINS.get(organism, organism)
+                found = [(g.symbol, n) for g, n in self._genes_listing(symbol, taxon, rows)]
+                if rows:
+                    hint = NCBI_SYMBOL_HINT
+
+            if not found:
                 return ErrorEnvelope(
                     error=ErrorDetail(
                         code=ErrorCode.ENTITY_NOT_FOUND,
                         message=f"Gene not found in BioGRID: {symbol}",
-                        recovery_hint="Verify gene symbol is correct. Use HGNC search_genes for official symbol resolution.",
+                        recovery_hint=hint,
                         invalid_input=query,
                     )
                 )
@@ -212,36 +290,25 @@ class BioGridClient(LifeSciencesClient):
                 10090: "Mus musculus",
                 7227: "Drosophila melanogaster",
             }
-            candidate = BioGridSearchCandidate(
-                symbol=symbol,
-                organism=organism_names.get(organism, f"Organism {organism}"),
-                taxon_id=organism,
-                interaction_count=count,
-            )
+            candidates = [
+                BioGridSearchCandidate(
+                    symbol=name,
+                    organism=organism_names.get(organism, f"Organism {organism}"),
+                    taxon_id=organism,
+                    interaction_count=n,
+                )
+                for name, n in found
+            ]
 
             return PaginationEnvelope(
-                items=[candidate],
-                pagination=Pagination(cursor=None, total_count=1, page_size=1),
+                items=candidates,
+                pagination=Pagination(
+                    cursor=None, total_count=len(candidates), page_size=len(candidates)
+                ),
             )
 
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 401:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.UPSTREAM_ERROR,
-                        message="BioGRID API authentication failed",
-                        recovery_hint="Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/",
-                        invalid_input=query,
-                    )
-                )
-            return ErrorEnvelope(
-                error=ErrorDetail(
-                    code=ErrorCode.UPSTREAM_ERROR,
-                    message=f"BioGRID API error: {e.response.status_code}",
-                    recovery_hint="Check BioGRID API status or try again later",
-                    invalid_input=query,
-                )
-            )
+            return self._http_error(e.response.status_code, query)
         except Exception as e:
             return ErrorEnvelope(
                 error=ErrorDetail(
@@ -251,6 +318,93 @@ class BioGridClient(LifeSciencesClient):
                     invalid_input=query,
                 )
             )
+
+    @staticmethod
+    def _parse_interaction(interaction_id: str, row: dict[str, Any]) -> GeneticInteraction:
+        """Build an interaction from a BioGRID row, inventing nothing that is missing.
+
+        Raises:
+            ValidationError: If the row lacks information the model requires.
+        """
+        return GeneticInteraction.model_validate(
+            {
+                "biogrid_interaction_id": interaction_id,
+                "symbol_a": (row.get("OFFICIAL_SYMBOL_A") or "").upper(),
+                "symbol_b": (row.get("OFFICIAL_SYMBOL_B") or "").upper(),
+                "experimental_system": row.get("EXPERIMENTAL_SYSTEM") or "",
+                "experimental_system_type": (row.get("EXPERIMENTAL_SYSTEM_TYPE") or "").lower(),
+                "pubmed_id": _safe_int(row.get("PUBMED_ID")),
+                "throughput": row.get("THROUGHPUT") or None,
+                "organism_a_id": _safe_int(row.get("ORGANISM_A")),
+                "organism_b_id": _safe_int(row.get("ORGANISM_B")),
+                "entrez_gene_a": _safe_int(row.get("ENTREZ_GENE_A")),
+                "entrez_gene_b": _safe_int(row.get("ENTREZ_GENE_B")),
+            }
+        )
+
+    async def _resolve_alias(
+        self, name: str, taxon: int, invalid_input: str
+    ) -> Gene | ErrorEnvelope | None:
+        """Find the one gene that a name means, when it is not a symbol with rows.
+
+        BioGRID also matches names that its rows do not list, so a gene that lists the name
+        in some rows is not proof: RAF is listed for ZHX2, but most of its rows are RAF1's.
+        The gene must list the name and be in every row.
+
+        Returns:
+            The gene, an ErrorEnvelope if it is not certain, or None if BioGRID has no rows.
+        """
+        response = await self._query(name, taxon, official_only=False, exclude_other_species=False)
+        rows = list((response.json() or {}).values())
+        if not rows:
+            return None
+        # A gene officially has the name, but only has rows with other species
+        named = Gene(name, taxon)
+        if any(named in (_gene_on(row, "A"), _gene_on(row, "B")) for row in rows):
+            return named
+
+        listed = self._genes_listing(name, taxon, rows)
+        if len(listed) == 1 and listed[0][1] == len(rows):
+            return listed[0][0]
+        return self._unresolved(name, listed, len(rows), invalid_input)
+
+    @staticmethod
+    def _unresolved(
+        name: str, listed: list[tuple[Gene, int]], total: int, invalid_input: str
+    ) -> ErrorEnvelope:
+        """Explain why a name does not identify one gene, and what to do instead."""
+        symbols = ", ".join(gene.symbol for gene, _ in listed)
+        if len(listed) > 1:
+            message = f"{name} is a synonym of several genes: {symbols}"
+            hint = f"Compare them with search_genes, then call again with one: {symbols}."
+        elif listed:
+            others = total - listed[0][1]
+            message = (
+                f"{name} is a synonym of {symbols}, but {others} of the {total} rows that "
+                "BioGRID returns for it do not involve that gene"
+            )
+            hint = f"If you mean {symbols}, call again with that symbol. If not: {NCBI_SYMBOL_HINT}"
+        else:
+            message = f"BioGRID has rows for {name}, but they do not show which gene it is"
+            hint = NCBI_SYMBOL_HINT
+        return ErrorEnvelope(
+            error=ErrorDetail(
+                code=ErrorCode.UNRESOLVED_ENTITY,
+                message=message,
+                recovery_hint=hint,
+                invalid_input=invalid_input,
+            )
+        )
+
+    async def _rows_of(self, gene: Gene, include_interspecies: bool) -> dict[str, dict[str, Any]]:
+        """Fetch the rows of a gene by its official symbol."""
+        response = await self._query(
+            gene.symbol,
+            gene.organism_id,
+            official_only=True,
+            exclude_other_species=not include_interspecies,
+        )
+        return response.json() or {}  # BioGRID sends [] when there are no rows
 
     async def get_interactions(
         self,
@@ -268,9 +422,8 @@ class BioGridClient(LifeSciencesClient):
             organism: NCBI Taxonomy ID (default: 9606)
             max_results: Max interactions to return (default/max: 10000)
             include_interspecies: Include interspecies interactions (default: False)
-            slim: Token budgeting (Constitution Principle IV). When True, returns
-                minimal fields (~15 tokens/interaction): symbol_b and
-                experimental_system_type only, plus counts.
+            slim: Token budgeting (Constitution Principle IV). When True, returns one
+                entry per partner with counts by type and method, plus totals.
 
         Returns:
             InteractionResult (full), slim dict, or ErrorEnvelope on error
@@ -282,7 +435,10 @@ class BioGridClient(LifeSciencesClient):
                 error=ErrorDetail(
                     code=ErrorCode.AMBIGUOUS_QUERY,
                     message=f"Invalid gene symbol format: {symbol}",
-                    recovery_hint="Use search_genes to validate gene symbol first",
+                    recovery_hint=(
+                        "Use search_genes to validate gene symbol first. If it returned this "
+                        "symbol for an alias, call again with the alias."
+                    ),
                     invalid_input=gene_symbol,
                 )
             )
@@ -291,73 +447,42 @@ class BioGridClient(LifeSciencesClient):
         limit = min(max_results, 10000)
 
         try:
-            # Query BioGRID API
-            url = f"{self.BASE_URL}/interactions/"
-            params = {
-                "geneList": symbol,
-                "taxId": organism,
-                "includeInterspecies": "true" if include_interspecies else "false",
-                "format": "json",
-            }
-
-            response = await self._rate_limited_get(url, params)
-
-            # Check for errors after retries exhausted
-            if response.status_code == 429:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.RATE_LIMITED,
-                        message="BioGRID API rate limit exceeded after retries",
-                        recovery_hint="Wait 1 second before retrying. Rate limit: 2 req/sec",
-                        invalid_input=gene_symbol,
-                    )
-                )
-            if response.status_code == 503:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.UPSTREAM_ERROR,
-                        message="BioGRID API temporarily unavailable after retries",
-                        recovery_hint="Service is overloaded. Wait and retry in 30 seconds",
-                        invalid_input=gene_symbol,
-                    )
-                )
-            response.raise_for_status()
-            data = response.json()
+            gene = Gene(symbol, SPECIES_STRAINS.get(organism, organism))
+            rows = await self._rows_of(gene, include_interspecies)
+            if not rows:
+                resolved = await self._resolve_alias(*gene, gene_symbol)
+                if isinstance(resolved, ErrorEnvelope):
+                    return resolved
+                if resolved and resolved != gene:
+                    gene = resolved
+                    rows = await self._rows_of(gene, include_interspecies)
 
             # Parse interactions
-            interactions = []
-            entrez_gene_a = None
-
-            for interaction_id, interaction_data in list(data.items())[:limit]:
-                # Extract Entrez ID from first interaction
-                if entrez_gene_a is None:
-                    entrez_gene_a = _safe_int(interaction_data.get("ENTREZ_GENE_A"))
-
-                # Parse interaction
-                interaction = GeneticInteraction(
-                    biogrid_interaction_id=int(interaction_id),
-                    symbol_a=interaction_data.get("OFFICIAL_SYMBOL_A", "").upper(),
-                    symbol_b=interaction_data.get("OFFICIAL_SYMBOL_B", "").upper(),
-                    experimental_system=interaction_data.get("EXPERIMENTAL_SYSTEM", ""),
-                    experimental_system_type=interaction_data.get(
-                        "EXPERIMENTAL_SYSTEM_TYPE", "physical"
-                    ).lower(),
-                    pubmed_id=_safe_int(interaction_data.get("PUBMED_ID")),
-                    throughput=interaction_data.get("THROUGHPUT") or None,
-                    organism_a_id=_safe_int(interaction_data.get("ORGANISM_A_ID")) or organism,
-                    organism_b_id=_safe_int(interaction_data.get("ORGANISM_B_ID")) or organism,
-                    entrez_gene_a=_safe_int(interaction_data.get("ENTREZ_GENE_A")),
-                    entrez_gene_b=_safe_int(interaction_data.get("ENTREZ_GENE_B")),
-                )
+            interactions: list[GeneticInteraction] = []
+            for interaction_id, row in list(rows.items())[:limit]:
+                try:
+                    interaction = self._parse_interaction(interaction_id, row)
+                except ValidationError as e:
+                    return ErrorEnvelope.unreadable_record(
+                        "BioGRID", f"interaction {interaction_id}", e, gene_symbol
+                    )
+                if gene not in (interaction.gene_a, interaction.gene_b):
+                    return self._unresolved(symbol, [], len(rows), gene_symbol)
                 interactions.append(interaction)
 
             # Check if no interactions found
             if not interactions:
+                hint = "Verify gene symbol is correct and has known interactions in BioGRID"
+                if not include_interspecies:
+                    hint = (
+                        "Interactions with other species were left out. Retry with "
+                        "include_interspecies=true to include them, or verify the gene symbol."
+                    )
                 return ErrorEnvelope(
                     error=ErrorDetail(
                         code=ErrorCode.ENTITY_NOT_FOUND,
                         message=f"No interactions found for gene: {symbol}",
-                        recovery_hint="Verify gene symbol is correct and has known interactions in BioGRID",
+                        recovery_hint=hint,
                         invalid_input=gene_symbol,
                     )
                 )
@@ -369,9 +494,10 @@ class BioGridClient(LifeSciencesClient):
             genetic_count = sum(1 for i in interactions if i.experimental_system_type == "genetic")
 
             # Build cross-references (omit if None per Constitution)
-            cross_refs = BioGridCrossReferences(
-                entrez=str(entrez_gene_a) if entrez_gene_a else None
-            )
+            ids = {i.entrez_gene_a for i in interactions if i.gene_a == gene}
+            ids |= {i.entrez_gene_b for i in interactions if i.gene_b == gene}
+            ids.discard(None)
+            cross_refs = BioGridCrossReferences(entrez=str(ids.pop()) if len(ids) == 1 else None)
 
             result = InteractionResult(
                 query_gene=symbol,
@@ -383,29 +509,12 @@ class BioGridClient(LifeSciencesClient):
             )
 
             if slim:
-                return result.to_slim()
+                return result.to_slim(gene)
 
             return result
 
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 401:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.UPSTREAM_ERROR,
-                        message="BioGRID API authentication failed",
-                        recovery_hint="Check BIOGRID_API_KEY is valid. Get free key at https://webservice.thebiogrid.org/",
-                        invalid_input=gene_symbol,
-                    )
-                )
-            else:
-                return ErrorEnvelope(
-                    error=ErrorDetail(
-                        code=ErrorCode.UPSTREAM_ERROR,
-                        message=f"BioGRID API error: {e.response.status_code}",
-                        recovery_hint="Check BioGRID API status or try again later",
-                        invalid_input=gene_symbol,
-                    )
-                )
+            return self._http_error(e.response.status_code, gene_symbol)
         except Exception as e:
             return ErrorEnvelope(
                 error=ErrorDetail(
