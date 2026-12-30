@@ -104,12 +104,15 @@ class TestSearchRanking:
 
     async def test_a_broad_search_does_not_compare_every_alias_match_with_every_gene(self):
         # "tumor protein p53" has 13,846 matches, and doing that froze the server for seconds.
-        # Steps are counted because a time limit would be flaky: reads of a record and
-        # comparisons of an ID.
+        # Steps are counted because a time limit would be flaky: reads of a record, and hashes
+        # and comparisons of an ID.
         steps = 0
 
         class CountedId(str):
-            __hash__ = str.__hash__
+            def __hash__(self) -> int:
+                nonlocal steps
+                steps += 1
+                return super().__hash__()
 
             def __str__(self) -> str:
                 return self  # str(id) would otherwise give a plain, uncounted copy
