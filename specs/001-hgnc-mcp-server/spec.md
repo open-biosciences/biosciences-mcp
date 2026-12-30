@@ -181,7 +181,8 @@ pagination envelope structure with working cursor traversal.
 - **SearchCandidate**: A lightweight representation of a gene for search results,
   containing id, name, symbol, and relevance score. Can be expanded to full Gene
   via strict lookup. The name is present on the first 10 candidates of each page and
-  omitted on the rest, because HGNC needs one more request for each name (research.md Q2).
+  omitted on the rest and where the lookup fails or takes too long, because HGNC needs
+  one more request for each name (research.md Q2).
 
 ## Success Criteria *(mandatory)*
 

@@ -135,7 +135,7 @@ No Constitution violations. Implementation follows all principles:
 
 1. **STRING API Endpoints** (`/json/resolve`, `/json/interaction_partners`, `/json/get_link`)
    - Resolve endpoint: Maps gene symbols to STRING protein IDs
-   - Network endpoint: Returns interactions with 7 evidence scores
+   - Interaction partners endpoint: Returns interactions with 7 evidence scores
    - Image URL generation: High-res network visualization
 
 2. **Evidence Score Semantics**

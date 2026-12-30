@@ -36,7 +36,7 @@ From Technical Context NEEDS CLARIFICATION markers and unknowns:
 
 **Alternatives Considered**:
 - `/network`: used until 2026-12-29, then rejected (it also returns the links between two partners, sorted by protein, so cutting it to `limit` dropped the protein's own strongest interactions; #31)
-- Breaking ties by evidence score: Rejected for now (it needs every partner, 872 for TP53 at 0.7, to pick 10, and no measurement supports one order yet; AGE-744)
+- Breaking ties by evidence score: Rejected for now (it needs every partner, 872 for TP53 at 0.7, to pick 10, and the one measurement so far, which favours it, is on a single gene; AGE-744)
 - TSV format: Rejected (harder to parse, no advantage over JSON)
 - `/image` endpoint: Rejected (requires pre-rendering, `/get_link` is sufficient)
 

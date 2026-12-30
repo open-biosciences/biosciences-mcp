@@ -43,7 +43,8 @@ async def search_genes(
     """Fuzzy search for genes by name, symbol, synonym, or description.
 
     Returns ranked candidates for resolution. Use this before calling get_gene.
-    The first 10 candidates on each page include the full gene name; the rest omit it.
+    The first 10 candidates on each page include the full gene name; the rest omit it, as do
+    all those whose name could not be looked up in time.
 
     Args:
         query: Search term (gene symbol, name, synonym, or natural language query).

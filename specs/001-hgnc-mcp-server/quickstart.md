@@ -170,7 +170,7 @@ uv run pytest tests/integration/ -v -m integration
 
 | Operation | Expected Latency |
 |-----------|------------------|
-| search_genes (each page) | Up to 12 HGNC requests, one at a time and 100 ms apart |
+| search_genes (each page) | Up to 12 HGNC requests, one at a time and 100 ms apart; names add 5 s at most |
 | get_gene (single lookup) | <300ms |
 
 Note: Latency depends on HGNC API response time. The server adds minimal overhead.

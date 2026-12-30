@@ -225,8 +225,7 @@ async def test_max_interactions_limit_nfr003():
 
     **STATUS**: ✅ FIXED - Client-side truncation implemented
 
-    STRING API ignores the limit parameter and returns ALL interactions.
-    The STRINGClient now implements client-side truncation to enforce the limit:
+    STRING applies the limit to a protein's partners, and the STRINGClient enforces it again:
     - Requested: limit=10000
     - Expected: ≤10,000 interactions returned
     - Actual: Client truncates to requested limit

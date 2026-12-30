@@ -33,7 +33,7 @@ As a systems biology researcher, once I have identified the correct STRING ident
 
 **Why this priority**: This is the core functionality of STRING - providing evidence-weighted interaction networks. The 7 evidence channels (neighborhood, fusion, phyletic, co-expression, experimental, database, textmining) are essential for filtering by evidence type.
 
-**Independent Test**: Can be tested by directly calling with "STRING:9606.ENSP00000269305" (TP53) and verifying interaction network with MDM2, ATM, BRCA1 including evidence scores. Delivers value by providing authoritative interaction data.
+**Independent Test**: Can be tested by directly calling with "STRING:9606.ENSP00000269305" (TP53) and verifying that every interaction returned involves TP53 and includes evidence scores. Delivers value by providing authoritative interaction data.
 
 **Acceptance Scenarios**:
 

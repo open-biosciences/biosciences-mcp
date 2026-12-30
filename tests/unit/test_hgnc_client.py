@@ -194,7 +194,7 @@ class TestSearchNames:
         [
             httpx.Response(429),
             httpx.Response(429, headers={"Retry-After": "Wed, 30 Dec 2026 03:00:00 GMT"}),
-            httpx.Response(500),
+            httpx.Response(500, json=_found({"name": "from an error page"})),
             httpx.Response(200, text="<html>"),
             httpx.ReadTimeout("slow"),
         ],
@@ -205,6 +205,20 @@ class TestSearchNames:
         result = await _search(client, "gene")
         assert [c.name for c in result.items] == ["gene number 1", None, None, None]
         assert set(fetched) == {1, 2}
+
+    async def test_lookups_stop_after_the_time_limit(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(hgnc_module, "asyncio", asyncio)  # the time limit needs real time
+        monkeypatch.setattr(HGNCClient, "NAMES_TIMEOUT", 0.5)
+        client, fetched = self._api(3, {2: httpx.Response(429, headers={"Retry-After": "60"})})
+        async with asyncio.timeout(5):
+            result = await _search(client, "gene")
+        assert [c.name for c in result.items] == ["gene number 1", None, None]
+        assert fetched == [1, 2]
+
+    async def test_lookups_keep_to_the_rate_limit(self, clock: FakeClock):
+        api = SlowApi(clock, _found(TP53))
+        await _search(connect(HGNCClient(), api), "TP53")
+        assert api.gaps == [0.1, 0.1]  # alias search, general search, one name
 
 
 class TestSearchRequests:

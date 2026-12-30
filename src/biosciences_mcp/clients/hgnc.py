@@ -43,6 +43,7 @@ class HGNCClient(LifeSciencesClient):
     SCORE_DECAY = 0.05  # Score reduction per position in results
     MAX_RETRIES = 3  # Maximum retry attempts on rate limiting
     NAMES_PER_PAGE = 10  # Each name costs one request
+    NAMES_TIMEOUT = 5.0  # Seconds one search may spend on names
 
     def __init__(self) -> None:
         """Initialize the HGNC client."""
@@ -280,19 +281,20 @@ class HGNCClient(LifeSciencesClient):
         """Look up the full name of each candidate, which HGNC /search does not return.
 
         This takes one request per gene, because HGNC /fetch accepts a single ID. A name that
-        cannot be found is left out. The first failed request ends the lookups, so that the
-        search still answers promptly when HGNC is struggling.
+        cannot be found is left out. The lookups end at the first failed request or after
+        NAMES_TIMEOUT, so that a slow or busy HGNC does not hold up a finished search.
         """
-        for candidate in candidates:
-            try:
-                numeric_id = candidate.id.removeprefix("HGNC:")
-                response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
-                response.raise_for_status()
-                docs = response.json().get("response", {}).get("docs", [])
-            except (httpx.HTTPError, ValueError):
-                return
-            if docs:
-                candidate.name = docs[0].get("name") or None
+        try:
+            async with asyncio.timeout(self.NAMES_TIMEOUT):
+                for candidate in candidates:
+                    numeric_id = candidate.id.removeprefix("HGNC:")
+                    response = await self._rate_limited_get(f"/fetch/hgnc_id/{numeric_id}")
+                    response.raise_for_status()
+                    docs = response.json().get("response", {}).get("docs", [])
+                    if docs:
+                        candidate.name = docs[0].get("name") or None
+        except (TimeoutError, httpx.HTTPError, ValueError):
+            pass  # The search result stands without the remaining names
 
     async def get_gene(self, hgnc_id: str) -> Gene | ErrorEnvelope:
         """Get complete gene record by HGNC CURIE (Phase 2 of Fuzzy-to-Fact).

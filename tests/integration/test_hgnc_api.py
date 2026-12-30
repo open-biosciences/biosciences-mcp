@@ -35,7 +35,6 @@ class TestHGNCClientIntegration:
         assert brca1 is not None
         assert brca1.id == "HGNC:1100"
         assert brca1.name == "BRCA1 DNA repair associated"
-        assert all(c.name for c in result.items[:10])
 
     async def test_search_genes_pagination(self, client: HGNCClient):
         """Test pagination with a broad search."""
