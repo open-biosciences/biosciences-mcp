@@ -139,7 +139,7 @@ As a drug discovery researcher, when I encounter errors during compound queries 
 - **FR-025**: System MUST support slim mode (slim=True parameter) that returns minimal fields suitable for list display (~20 tokens per compound)
 - **FR-026**: System MUST include in slim mode: id, name, molecular_formula only
 - **FR-027**: System MUST include in full mode (slim=False): id, name, molecular_formula, molecular_weight, smiles, inchi, canonical_name, synonyms, cross_references (~115-300 tokens per compound)
-- **FR-032**: System MUST include `indications` in a full-mode get_compound record only when ChEMBL's indications lookup succeeded, with an empty list when ChEMBL lists none. When the lookup fails, the rest of the record is returned without the key. Slim records and get_compounds_batch do not look indications up, so they never include the key (ADR-007 §2(d))
+- **FR-032**: System MUST include `indications` in a full-mode get_compound record only when ChEMBL's indications lookup succeeded and returned as many rows as ChEMBL reports, with an empty list when ChEMBL lists none. When the lookup fails, the rest of the record is returned without the key. Slim records and get_compounds_batch do not look indications up, so they never include the key (ADR-007 §2(d))
 
 **Testing & Quality**
 

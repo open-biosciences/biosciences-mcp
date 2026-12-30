@@ -692,7 +692,11 @@ class ChEMBLClient(LifeSciencesClient):
                 try:
 
                     def sdk_get_indications() -> list[dict[str, Any]]:
-                        return list(self._drug_indication.filter(molecule_chembl_id=sdk_id))
+                        query = self._drug_indication.filter(molecule_chembl_id=sdk_id)
+                        rows = list(query)
+                        if len(rows) != len(query):  # len() is the total that ChEMBL reports
+                            raise ValueError(f"got {len(rows)} of {len(query)} rows")
+                        return rows
 
                     ind_results: list[dict[str, Any]] = await self._sdk_call_with_backoff(
                         sdk_get_indications

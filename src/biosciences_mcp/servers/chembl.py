@@ -83,7 +83,7 @@ async def get_compound(chembl_id: str, slim: bool = False) -> dict[str, Any] | E
     `indications` lists conditions the compound is approved for or was tested on in clinical
     trials. It comes from a second lookup. If it is missing from a full record, that lookup
     failed and the indications are unknown: call again later. An empty list means that ChEMBL
-    lists none.
+    lists none for this ID.
 
     Args:
         chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').

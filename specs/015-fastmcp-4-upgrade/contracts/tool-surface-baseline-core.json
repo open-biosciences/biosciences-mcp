@@ -173,7 +173,7 @@
   },
   "chembl_get_compound": {
    "annotations": null,
-   "description": "Get complete compound record by ChEMBL CURIE.\n\nReturns full Agentic Biolink entity with cross-references.\nRequires resolved CURIE from search_compounds.\n\n`indications` lists conditions the compound is approved for or was tested on in clinical\ntrials. It comes from a second lookup. If it is missing from a full record, that lookup\nfailed and the indications are unknown: call again later. An empty list means that ChEMBL\nlists none.\n\nArgs:\n    chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').\n    slim: If true, return minimal fields for token efficiency.\n          These do not include `indications`.\n\nReturns:\n    Compound record with cross_references, or ErrorEnvelope on failure.",
+   "description": "Get complete compound record by ChEMBL CURIE.\n\nReturns full Agentic Biolink entity with cross-references.\nRequires resolved CURIE from search_compounds.\n\n`indications` lists conditions the compound is approved for or was tested on in clinical\ntrials. It comes from a second lookup. If it is missing from a full record, that lookup\nfailed and the indications are unknown: call again later. An empty list means that ChEMBL\nlists none for this ID.\n\nArgs:\n    chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').\n    slim: If true, return minimal fields for token efficiency.\n          These do not include `indications`.\n\nReturns:\n    Compound record with cross_references, or ErrorEnvelope on failure.",
    "meta": {
     "tags": []
    },

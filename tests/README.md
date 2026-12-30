@@ -489,7 +489,7 @@ def check_api_available():
 |--------|------|-------------|-------|--------|
 | HGNC | 102 | 7 | 109 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
-| ChEMBL | 53 | 20 | 73 | ✅ |
+| ChEMBL | 76 | 21 | 97 | ✅ |
 | Open Targets | 32 | 11 | 43 | ✅ |
 | STRING | 109 | 15 | 124 | ✅ |
 | BioGRID | 48 | 17 | 65 | ✅ |
@@ -499,7 +499,7 @@ def check_api_available():
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
 | ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **576** | **225** | **800+** | |
+| **Total** | **599** | **226** | **820+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
@@ -507,7 +507,7 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`. The tool-surface guard (spec 015) adds **138** unit cases.
 
-Marker totals on 2026-12-30: `unit` 1,052 (810 + 242 contract, 17 of them expected failures), `integration` 374
+Marker totals on 2026-12-30: `unit` 1,057 (815 + 242 contract, 17 of them expected failures), `integration` 374
 (304 + 70 contract), `e2e` 4.
 
 ---
