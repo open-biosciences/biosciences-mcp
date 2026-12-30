@@ -80,9 +80,15 @@ async def get_compound(chembl_id: str, slim: bool = False) -> dict[str, Any] | E
 
     Compound record with cross_references, or ErrorEnvelope on failure.
 
+    `indications` lists conditions the compound is approved for or was tested on in clinical
+    trials. It comes from a second lookup. If it is missing from a full record, that lookup
+    failed and the indications are unknown: call again later. An empty list means that ChEMBL
+    lists none.
+
     Args:
         chembl_id: ChEMBL CURIE in format 'CHEMBL:NNNNN' (e.g., 'CHEMBL:25', 'CHEMBL:1201583').
         slim: If true, return minimal fields for token efficiency.
+              These do not include `indications`.
     """
     client = await get_client()
     return await client.get_compound(chembl_id=chembl_id, slim=slim)
@@ -97,6 +103,9 @@ async def get_compounds_batch(
     Use this for bulk operations instead of calling get_compound repeatedly.
 
     List of Compound records, or ErrorEnvelope on failure.
+
+    Records never include `indications`, because this tool does not look them up. Call
+    get_compound for them.
 
     Args:
         chembl_ids: List of ChEMBL CURIEs (e.g., ['CHEMBL:25', 'CHEMBL:941']).

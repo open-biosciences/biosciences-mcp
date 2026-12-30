@@ -140,6 +140,14 @@ class Compound(BaseModel):
         examples=[["Acetylsalicylic acid", "ASA", "Ecotrin", "Bufferin"]]
     )
 
+    indications: list[str] | None = Field(
+        None,
+        description=(
+            "Indications, approved or in clinical trials (Mesh headings). Empty if ChEMBL lists "
+            "none; None, and left out, if they were not looked up or the lookup failed"
+        ),
+    )
+
     cross_references: CrossReferences = Field(
         default_factory=CrossReferences,
         description="Cross-references to other biological databases (22-key registry)"
@@ -172,6 +180,7 @@ class Compound(BaseModel):
 - `id` MUST match regex `^CHEMBL:[0-9]+$`
 - All optional fields (`name`, `molecular_formula`, etc.) MAY be None
 - `synonyms` defaults to empty list (never None)
+- `indications` is None, and so left out, unless the lookup succeeded; an empty list means ChEMBL lists none
 - `cross_references` defaults to empty CrossReferences (omit-if-null pattern)
 
 **Token Budget** (FR-027):
@@ -246,6 +255,7 @@ PDB_ID_PATTERN = r"^[0-9][A-Z0-9]{3}$"
 | `inchi` | ❌ N/A | ⚠️ Optional | ❌ Excluded |
 | `canonical_name` | ❌ N/A | ⚠️ Optional | ❌ Excluded |
 | `synonyms` | ❌ N/A | ✅ Default: [] | ❌ Excluded |
+| `indications` | ❌ N/A | ⚠️ Left out if the lookup failed, and in batches | ❌ Excluded |
 | `cross_references` | ❌ N/A | ✅ Default: {} | ❌ Excluded |
 
 **Legend**:

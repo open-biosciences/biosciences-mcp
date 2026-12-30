@@ -122,9 +122,12 @@ class Compound(OmitNoneModel):
         description="Maximum clinical phase (0-4) reached",
     )
 
-    indications: list[str] = Field(
-        default_factory=list,
-        description="Approved indications (Mesh headings)",
+    indications: list[str] | None = Field(
+        None,
+        description=(
+            "Indications, approved or in clinical trials (Mesh headings). Empty if ChEMBL lists "
+            "none; None, and left out, if they were not looked up or the lookup failed"
+        ),
     )
 
     canonical_name: str | None = Field(
