@@ -225,7 +225,7 @@ class ClinicalTrialsClient(LifeSciencesClient):
             condition: Filter by condition/disease name
             intervention: Filter by intervention/treatment name
             location: Filter by geographic location (city, state, or country)
-            slim: If true, return minimal fields for token efficiency (default: False)
+            slim: If true, leave out brief_summary and return the brief title (default: False)
             cursor: Pagination cursor (opaque token from previous response)
             page_size: Results per page (1-200, default: 50)
 
@@ -256,10 +256,8 @@ class ClinicalTrialsClient(LifeSciencesClient):
 
         # Field selection for token optimization
         if slim:
-            # Minimal fields for slim mode (~100 tokens/candidate)
-            params["fields"] = (
-                "NCTId,BriefTitle,BriefSummary,Phase,OverallStatus,Condition,InterventionName"
-            )
+            # No summary: it is most of the response (spec 018)
+            params["fields"] = "NCTId,BriefTitle,Phase,OverallStatus,Condition,InterventionName"
         else:
             # Default fields for search candidates (~200 tokens/candidate)
             params["fields"] = (
@@ -296,7 +294,7 @@ class ClinicalTrialsClient(LifeSciencesClient):
                 candidate = TrialSearchCandidate(
                     id=nct_curie,
                     title=ident.get("officialTitle") or ident.get("briefTitle", ""),
-                    brief_summary=description_module.get("briefSummary", ""),
+                    brief_summary=None if slim else description_module.get("briefSummary", ""),
                     phase=self._first_phase(design_module),
                     status=status_module.get("overallStatus", "UNKNOWN"),
                     conditions=conditions_module.get("conditions", []),
