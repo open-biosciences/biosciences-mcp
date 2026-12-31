@@ -47,7 +47,7 @@ Slim mode stops requesting the summary, and the search model lets it be absent. 
 
 1. **Client** (`search_trials`): remove `BriefSummary` from the slim field list, and set the summary to `None` in slim mode even if the source sends one. Full mode keeps its field list and its `""` for a missing summary.
 2. **Model** (`TrialSearchCandidate`): `brief_summary` becomes optional. `OmitNoneModel` already leaves out `None`, so the key disappears. `Trial` does not change.
-3. **Tool description**: add to `slim` that results have no `brief_summary`, and that full mode or `get_trial` gives it. The existing sentence stays, so the tool-surface baseline needs no edit. Its "~100 tokens/trial" becomes about right (63 to 102 measured).
+3. **Tool description**: add to `slim` that results have no `brief_summary`, and that full mode or `get_trial` gives it. The existing sentence stays, so the tool-surface baseline needs no edit. Its "~100 tokens/trial" becomes about right (63 to 102 measured). Its "~200 tokens/trial" for full mode is low (about 287 measured); it was wrong before, the baseline fixes that sentence, and it is left for a change of its own.
 
 ## Validation tiers
 

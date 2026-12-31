@@ -147,28 +147,8 @@ async def _search_wire(
     return json.loads(result.content[0].text)["items"]  # type: ignore[union-attr]
 
 
-async def test_slim_search_leaves_out_the_summary(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Spec 018, FR-001, FR-002, FR-005. The recorded response does contain summaries."""
-    payload = _recorded("search_asthma_phase3.json")
-    trials = await _search_wire(monkeypatch, payload, slim=True)
-    assert len(trials) == 2
-    for trial in trials:
-        assert set(trial) == {"id", "title", "phase", "status", "conditions", "interventions"}
-        size = len(json.dumps(trial, ensure_ascii=False, separators=(",", ":")))
-        assert size <= SLIM_TRIAL_MAX_CHARS
-
-
-async def test_slim_search_omits_an_unlisted_phase(monkeypatch: pytest.MonkeyPatch) -> None:
-    payload = _recorded("search_asthma_phase3.json")
-    del payload["studies"][0]["protocolSection"]["designModule"]["phases"]
-    first, second = await _search_wire(monkeypatch, payload, slim=True)
-    assert set(first) == {"id", "title", "status", "conditions", "interventions"}
-    assert "phase" in second
-
-
-async def test_full_search_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Spec 018, FR-004: every recorded value is returned, summary included."""
-    payload = _recorded("search_asthma_phase3.json")
+def _expected_trials(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """The full-mode record of each recorded study, by the spec 013 field mapping."""
     expected = []
     for study in payload["studies"]:
         protocol = study["protocolSection"]
@@ -185,7 +165,47 @@ async def test_full_search_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None
                 ],
             }
         )
-    assert await _search_wire(monkeypatch, payload, slim=False) == expected
+    return expected
+
+
+async def test_slim_search_leaves_out_only_the_summary(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec 018, FR-001, FR-002, FR-005. The recorded response does contain summaries."""
+    payload = _recorded("search_asthma_phase3.json")
+    expected = _expected_trials(payload)
+    for trial in expected:
+        del trial["brief_summary"]
+    trials = await _search_wire(monkeypatch, payload, slim=True)
+    assert trials == expected
+    for trial in trials:
+        size = len(json.dumps(trial, ensure_ascii=False, separators=(",", ":")))
+        assert size <= SLIM_TRIAL_MAX_CHARS
+
+
+async def test_slim_search_keeps_long_lists_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec 018, edge case: cutting a list would hide a match without saying so."""
+    payload = _recorded("search_asthma_phase3.json")
+    protocol = payload["studies"][0]["protocolSection"]
+    conditions = [f"Condition {n}" for n in range(60)]
+    treatments = [f"Treatment {n}" for n in range(60)]
+    protocol["conditionsModule"]["conditions"] = conditions
+    protocol["armsInterventionsModule"]["interventions"] = [{"name": t} for t in treatments]
+    first, _ = await _search_wire(monkeypatch, payload, slim=True)
+    assert first["conditions"] == conditions
+    assert first["interventions"] == treatments
+
+
+async def test_slim_search_omits_an_unlisted_phase(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = _recorded("search_asthma_phase3.json")
+    del payload["studies"][0]["protocolSection"]["designModule"]["phases"]
+    first, second = await _search_wire(monkeypatch, payload, slim=True)
+    assert set(first) == {"id", "title", "status", "conditions", "interventions"}
+    assert "phase" in second
+
+
+async def test_full_search_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec 018, FR-004: every recorded value is returned, summary included."""
+    payload = _recorded("search_asthma_phase3.json")
+    assert await _search_wire(monkeypatch, payload, slim=False) == _expected_trials(payload)
 
 
 async def test_full_search_keeps_an_empty_summary(monkeypatch: pytest.MonkeyPatch) -> None:

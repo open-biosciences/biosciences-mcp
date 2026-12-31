@@ -5,7 +5,7 @@
 | Field | Full | Slim |
 |---|---|---|
 | `id` | Always | Always |
-| `title` | Official title, or the brief one if there is none | Brief title |
+| `title` | Official title; `""` if there is none, because the brief one is not requested (as today) | Brief title |
 | `brief_summary` | Always; `""` if the source has none | **Absent** (today: present) |
 | `phase` | First listed phase; absent if none | Same |
 | `status` | Always | Same |

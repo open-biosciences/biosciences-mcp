@@ -4,7 +4,7 @@ This FastMCP server provides three tools for querying ClinicalTrials.gov API v2:
 
 1. **search_trials** (Fuzzy): Natural language search returning ranked trial candidates
    - Searches by condition, intervention, location, phase, status
-   - Returns TrialSearchCandidate with NCT CURIEs (~100-200 tokens/candidate)
+   - Returns TrialSearchCandidate with NCT CURIEs (~300 tokens/candidate, ~100 in slim mode)
    - Supports pagination with opaque cursors
    - Example: "breast cancer immunotherapy phase 3 recruiting"
 

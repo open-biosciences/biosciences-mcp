@@ -259,7 +259,7 @@ class ClinicalTrialsClient(LifeSciencesClient):
             # No summary: it is most of the response (spec 018)
             params["fields"] = "NCTId,BriefTitle,Phase,OverallStatus,Condition,InterventionName"
         else:
-            # Default fields for search candidates (~200 tokens/candidate)
+            # Default fields for search candidates (~300 tokens/candidate)
             params["fields"] = (
                 "NCTId,OfficialTitle,BriefSummary,Phase,OverallStatus,Condition,InterventionName"
             )

@@ -18,10 +18,10 @@
 ## Phase 2: Checks and documentation
 
 - [x] T007 Add a live test in `tests/integration/test_clinicaltrials_api.py`: 50 slim trials average at most 500 characters
-- [x] T008 Update spec 013 (`data-model.md`, `contracts/search_trials.md`), and the test totals and ClinicalTrials.gov note in `CLAUDE.md` and `tests/README.md`
-- [ ] T009 Run every tier in plan.md and the quickstart rows
-- [ ] T010 Run `/speckit-converge` for this feature, and add its row to `docs/speckit-process-record.md`
-- [ ] T011 Get an independent review of the pull request, and fix what it finds
+- [x] T008 Update spec 013 (`data-model.md`, `contracts/search_trials.md`), and the test totals and ClinicalTrials.gov note in `CLAUDE.md`, `README.md` and `tests/README.md`
+- [ ] T009 Run every tier in plan.md and the quickstart rows. *(Unit, contract, lint and types done on 2026-12-31. The live tier and the quickstart need clinicaltrials.gov and are open)*
+- [x] T010 Run `/speckit-converge` for this feature, and add its row to `docs/speckit-process-record.md`
+- [x] T011 Get an independent review of the pull request, and fix what it finds
 
 ## Dependencies
 

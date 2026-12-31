@@ -13,6 +13,8 @@ Measured on 2026-12-31 with slim mode of the deployed gateway, 50 trials per sea
 
 #36 measured the same for "asthma" in phase 3: 46,525 to 17,060 characters, 341 per trial.
 
+Full mode, "influenza vaccine": 57,491 characters for 50 trials, 1,149 per trial (~287 tokens).
+
 **Decision**: a limit of 500 characters per trial on average, about 20% above the highest average. **Rejected**: a limit for every trial. The two longest list 39 conditions, and 21 conditions with 27 treatments; meeting it would mean cutting lists without telling the caller.
 
 ## R2. How to leave the summary out

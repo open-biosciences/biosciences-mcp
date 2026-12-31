@@ -20,9 +20,9 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 | PubChem | v0.1.0 | 85 | ✅ Complete |
 | IUPHAR/GtoPdb | v0.1.0 | 59 | ✅ Complete |
 | WikiPathways | v0.1.0 | 17 | ✅ Complete |
-| ClinicalTrials.gov | v0.1.0 | 58 | ✅ Complete |
+| ClinicalTrials.gov | v0.1.0 | 59 | ✅ Complete |
 
-**Total: 12 active servers, 1,440+ tests (1,062 unit + 378 integration + 4 e2e; the `contract` marker selects 312 cases inside those: 242 unit, including the 138-case tool-surface guard, and 70 wire-level integration)**
+**Total: 12 active servers, 1,440+ tests (1,063 unit + 378 integration + 4 e2e; the `contract` marker selects 312 cases inside those: 242 unit, including the 138-case tool-surface guard, and 70 wire-level integration)**
 
 **Framework:** FastMCP `>=3.4.7,<3.4.19` (spec 015). Horizon ignores `uv.lock` and installs the newest version allowed, so the cap is the newest version tested here: retest before raising it. The platform range (`>=3.4.7,<3.5`) and its known-bad versions are governed by ADR-009 (`docs/adr/proposed/adr-009-v0.1.md`), and `tests/unit/test_framework_version_policy.py` enforces them. FastMCP 4.x is not yet supported (ADR-009 §2.2).
 
@@ -80,7 +80,7 @@ uv sync                          # Install dependencies
 uv sync --extra dev              # Install with dev dependencies
 
 # Testing (marker-based)
-uv run pytest -m unit -v                              # Unit tests (1,062 tests, no network; CI runs this tier)
+uv run pytest -m unit -v                              # Unit tests (1,063 tests, no network; CI runs this tier)
 uv run pytest -m integration -v                       # Integration tests (378 tests)
 uv run pytest -m e2e -v                               # End-to-end tests (4 tests)
 uv run pytest -m "contract and unit" -v               # Serialisation contract + tool-surface guard (242, no network)

@@ -72,4 +72,4 @@ An agent searches in slim mode, filters by phase, status, condition or treatment
 - The open tasks T081 to T087 of spec 013.
 - STRING, HGNC and ORCS slim modes (rest of AGE-744).
 - Amending ADR-001 §7. AGE-744 and the ADR-001 v1.5 work (AGE-700) are the places for it.
-- The `""` that full mode returns for a missing summary.
+- The `""` that full mode returns for a missing summary, and for the title of a trial that has no official title.
