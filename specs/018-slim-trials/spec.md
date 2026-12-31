@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Draft. The fields were approved by the owner on 2026-12-31; the plan is waiting for approval
+**Status**: Approved by the owner on 2026-12-31
 
 **Input**: User description: "Slim trial searches leave out the summary and keep status, phase, conditions and treatments, with the ID and title (#36)."
 

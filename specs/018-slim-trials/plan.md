@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/018-slim-trials/spec.md`
 
-**Approval**: waiting for the owner. No code is written before it (constitution, principle V).
+**Approval**: by the owner on 2026-12-31, before any code (constitution, principle V).
 
 ## Summary
 
@@ -38,7 +38,7 @@ Slim mode stops requesting the summary, and the search model lets it be absent. 
 | II. Fuzzy-to-Fact | Pass | Search still gives IDs for `get_trial` |
 | III. Schema determinism | Pass | Envelopes unchanged; an absent value is omitted, as ADR-001 §4 requires |
 | IV. Token budgeting | **Diverges** | Slim keeps more than `id`, `name`, `score`. Justified below |
-| V. Specification before code | Pass once approved | This plan is the gate |
+| V. Specification before code | Pass | Plan approved 2026-12-31 |
 | VI. Platform skills | N/A | No new server |
 
 **After design**: unchanged. One justified divergence.
