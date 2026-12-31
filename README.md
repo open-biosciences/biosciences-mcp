@@ -4,7 +4,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 
 ## Status
 
-**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 1,430+ tests (1,057 unit + 374 integration + 4 e2e, including a 174-case wire-level ADR-001 contract tier and a 138-case tool-surface guard), unified gateway ready for FastMCP Cloud deployment.
+**Active — Wave 2 (Platform) migration complete.** 12 FastMCP servers, 1,440+ tests (1,063 unit + 378 integration + 4 e2e, including a 174-case wire-level ADR-001 contract tier and a 138-case tool-surface guard), unified gateway ready for FastMCP Cloud deployment.
 
 ## What This Repo Contains
 
@@ -12,7 +12,7 @@ FastMCP wrappers for life sciences APIs, enabling LLM agents to query biological
 - **13 async client libraries** for programmatic access to all servers (httpx-based)
 - **Pydantic v2 models** including response envelopes, cross-reference schemas, and domain entities
 - **Unified gateway server** aggregating all 12 servers behind a single endpoint (`src/biosciences_mcp/servers/gateway.py`)
-- **1,430+ tests** organized by pytest marker (unit, integration, e2e, contract)
+- **1,440+ tests** organized by pytest marker (unit, integration, e2e, contract)
 
 All servers implement the Fuzzy-to-Fact protocol (ADR-001 §3): natural language discovery followed by strict CURIE-based lookup.
 
@@ -125,8 +125,8 @@ uv run fastmcp dev inspector src/biosciences_mcp/servers/<server>.py
 
 ```bash
 # By tier
-uv run pytest -m unit -v                              # 1,057 unit tests — no network
-uv run pytest -m integration -v                       # 374 integration tests — live APIs
+uv run pytest -m unit -v                              # 1,063 unit tests — no network
+uv run pytest -m integration -v                       # 378 integration tests — live APIs
 uv run pytest -m e2e -v                               # 4 e2e tests — requires live gateway
 uv run pytest -m "contract and unit" -v               # ADR-001 serialisation contract + tool-surface guard — no network
 uv run pytest -m "contract and integration" -v        # ADR-001 wire contract, every server — live APIs

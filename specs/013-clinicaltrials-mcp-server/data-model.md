@@ -14,7 +14,7 @@ This document defines the Pydantic data models for the ClinicalTrials.gov MCP se
 
 **Purpose**: Lightweight trial representation returned by fuzzy search (`search_trials`).
 
-**Token Budget**: ~100-200 tokens per candidate
+**Token Budget**: ~300 tokens per candidate, ~100 in slim mode (measured in spec 018)
 
 **Fields**:
 ```python
@@ -22,8 +22,8 @@ class TrialSearchCandidate(BaseModel):
     """Lightweight trial search result for fuzzy discovery."""
 
     id: str                     # NCT CURIE (e.g., "NCT:00461032")
-    title: str                  # Official title
-    brief_summary: str          # Brief description
+    title: str                  # Official title; brief title in slim mode
+    brief_summary: str | None   # Brief description; absent in slim mode (spec 018)
     phase: str | None           # Phase (PHASE1, PHASE2, PHASE3, PHASE4, NA, EARLY_PHASE1)
     status: str                 # Recruitment status (RECRUITING, COMPLETED, etc.)
     conditions: list[str]       # Disease/condition names
@@ -431,7 +431,9 @@ fields = [
 ]
 ```
 
-**Result**: ~100-200 tokens per TrialSearchCandidate (vs 5K-10K for full trial)
+**Slim mode** (spec 018): `BriefTitle` replaces `OfficialTitle`, and `BriefSummary` is not requested.
+
+**Result**: ~300 tokens per TrialSearchCandidate, ~100 in slim mode (vs 5K-10K for full trial)
 
 ### Strict Lookup (Fact Phase)
 
@@ -492,7 +494,7 @@ Key validators:
 
 ### Optional vs Required
 
-**Required fields**: `id`, `title`, `brief_summary`, `status`
+**Required fields**: `id`, `title`, `brief_summary` (except in slim search results, spec 018), `status`
 
 **Optional fields**: All others (omit if API returns null/missing)
 

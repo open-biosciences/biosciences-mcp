@@ -4,7 +4,7 @@ This FastMCP server provides three tools for querying ClinicalTrials.gov API v2:
 
 1. **search_trials** (Fuzzy): Natural language search returning ranked trial candidates
    - Searches by condition, intervention, location, phase, status
-   - Returns TrialSearchCandidate with NCT CURIEs (~100-200 tokens/candidate)
+   - Returns TrialSearchCandidate with NCT CURIEs (~300 tokens/candidate, ~100 in slim mode)
    - Supports pagination with opaque cursors
    - Example: "breast cancer immunotherapy phase 3 recruiting"
 
@@ -176,6 +176,8 @@ async def search_trials(
                   Optional - narrows results to specific locations.
         slim: If true, return minimal fields for token efficiency (~100 tokens/trial).
               If false (default), return full candidate details (~200 tokens/trial).
+              Slim results have no brief_summary. To read it, search with slim=false
+              or call get_trial for one trial.
         cursor: Opaque pagination cursor from previous response.
                 Pass to retrieve next page of results.
         page_size: Number of results per page (1-200, default 50).

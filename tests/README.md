@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**1,430+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,440+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -498,8 +498,8 @@ def check_api_available():
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
-| ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **599** | **226** | **820+** | |
+| ClinicalTrials | 40 | 19* | 59 | ✅ |
+| **Total** | **605** | **230** | **830+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
@@ -507,8 +507,8 @@ Contract tier (all servers, not per-server): **104** serialisation cases (unit) 
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
 skip without `DRUGBANK_API_KEY`. The tool-surface guard (spec 015) adds **138** unit cases.
 
-Marker totals on 2026-12-30: `unit` 1,057 (815 + 242 contract, 17 of them expected failures), `integration` 374
-(304 + 70 contract), `e2e` 4.
+Marker totals on 2026-12-31: `unit` 1,063 (821 + 242 contract, 17 of them expected failures), `integration` 378
+(308 + 70 contract), `e2e` 4.
 
 ---
 

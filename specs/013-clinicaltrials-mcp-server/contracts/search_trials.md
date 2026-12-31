@@ -305,6 +305,8 @@ params = {
 }
 ```
 
+With `slim=true`, `fields` is `NCTId|BriefTitle|Phase|OverallStatus|Condition|InterventionName` and the results have no `brief_summary` (spec 018).
+
 ### Response Parsing
 ```python
 # API returns
