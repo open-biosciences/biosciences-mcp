@@ -232,7 +232,7 @@ class InteractionNetwork(BaseModel):
     # Number of interactions returned (may be less than total due to limit)
 
     interactions: list[Interaction]
-    # List of interaction edges
+    # Edges of the query protein only, strongest first
 
     network_image_url: str
     # URL for network visualization (STRING web interface)

@@ -1,0 +1,15 @@
+== mocked
+347 text only: upstream_429:pubchem_get_compound | [{'text': "Error calling tool 'get_compound': Client error '429 Too Many Requests' for url 'https://pubchem.nc => [{'text': 'Rate limited by upstream API, please retry later', 'type': 'text'}]
+347 text only: validation:missing_argument | [{'text': '1 validation error for call[get_gene]\nhgnc_id\n  Missing required argument [type=missing_argument, => [{'text': "Error calling tool 'hgnc_get_gene': Missing required argument(s): hgnc_id", 'type': 'text'}]
+347 text only: validation:undeclared_argument | [{'text': '1 validation error for call[get_gene]\nbogus_extra\n  Unexpected keyword argument [type=unexpected_ => [{'text': "Error calling tool 'hgnc_get_gene': Got unexpected keyword argument(s): bogus_extra", 'type': 'text'}]
+347 40 cases; isError+structuredContent equal: 40 timeouts ['upstream_429:iuphar_get_ligand']
+hz text only: upstream_429:pubchem_get_compound | [{'text': "Error calling tool 'get_compound': Client error '429 Too Many Requests' for url 'https://pubchem.nc => [{'text': 'Rate limited by upstream API, please retry later', 'type': 'text'}]
+hz text only: validation:missing_argument | [{'text': '1 validation error for call[get_gene]\nhgnc_id\n  Missing required argument [type=missing_argument, => [{'text': "Error calling tool 'hgnc_get_gene': Missing required argument(s): hgnc_id", 'type': 'text'}]
+hz text only: validation:undeclared_argument | [{'text': '1 validation error for call[get_gene]\nbogus_extra\n  Unexpected keyword argument [type=unexpected_ => [{'text': "Error calling tool 'hgnc_get_gene': Got unexpected keyword argument(s): bogus_extra", 'type': 'text'}]
+hz text only: validation:wrong_type | [{'text': '1 validation error for call[get_gene]\nhgnc_id\n  Input should be a valid string [type=string_type, => [{'text': '1 validation error for call[get_gene]\nhgnc_id\n  Input should be a valid string [type=string_type, input_value=1100, i
+hz 40 cases; isError+structuredContent equal: 40 timeouts ['upstream_429:iuphar_get_ligand']
+main timeouts ['upstream_429:iuphar_get_ligand']
+== live
+pr20-313 identical text+structured+isError: 40 of 40
+pr20-hz identical text+structured+isError: 40 of 40
+errors: ['iuphar_get_ligand {"iuphar_id": "IUPHAR:2713"}', 'iuphar_get_target {"iuphar_id": "IUPHAR:319"}', 'iuphar_search_ligands {"page_size": 2, "query": "m', 'iuphar_search_targets {"page_size": 2, "query": "o']

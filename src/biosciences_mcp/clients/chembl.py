@@ -497,7 +497,8 @@ class ChEMBLClient(LifeSciencesClient):
         Args:
             sdk_result: Raw result from ChEMBL SDK
             slim: If True, exclude cross_references and synonyms
-            indications: List of approved indications (Mesh headings)
+            indications: Indications (Mesh headings), or None if they were not looked up or
+                the lookup failed
 
         Returns:
             Compound model
@@ -560,7 +561,7 @@ class ChEMBLClient(LifeSciencesClient):
             inchi=inchi,
             canonical_name=None,  # ChEMBL doesn't provide canonical IUPAC names directly
             max_phase=max_phase,
-            indications=indications or [],
+            indications=indications,
             synonyms=synonyms,
             cross_references=cross_references,
         )
@@ -684,13 +685,18 @@ class ChEMBLClient(LifeSciencesClient):
                     )
                 )
 
-            # Fetch indications if not slim (requires separate API call)
-            indications: list[str] = []
+            # Fetch indications if not slim (requires separate API call). They stay None if that
+            # call fails: an empty list would say that ChEMBL lists none (ADR-007 §2(d)).
+            indications: list[str] | None = None
             if not slim:
                 try:
 
                     def sdk_get_indications() -> list[dict[str, Any]]:
-                        return list(self._drug_indication.filter(molecule_chembl_id=sdk_id))
+                        query = self._drug_indication.filter(molecule_chembl_id=sdk_id)
+                        rows = list(query)
+                        if len(rows) != len(query):  # len() is the total that ChEMBL reports
+                            raise ValueError(f"got {len(rows)} of {len(query)} rows")
+                        return rows
 
                     ind_results: list[dict[str, Any]] = await self._sdk_call_with_backoff(
                         sdk_get_indications

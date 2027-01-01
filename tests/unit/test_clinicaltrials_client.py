@@ -223,30 +223,26 @@ class TestSearchTrialsParameterBuilding:
             assert params["countTotal"] == "true"
             assert params["format"] == "json"
 
-    async def test_slim_mode_field_selection(self, client: ClinicalTrialsClient, mock_response):
-        """Test that slim mode uses minimal field selection."""
+    @pytest.mark.parametrize(
+        ("slim", "expected"),
+        [
+            (True, "NCTId,BriefTitle,Phase,OverallStatus,Condition,InterventionName"),
+            (
+                False,
+                "NCTId,OfficialTitle,BriefSummary,Phase,OverallStatus,Condition,InterventionName",
+            ),
+        ],
+        ids=["slim", "full"],
+    )
+    async def test_requested_fields(
+        self, client: ClinicalTrialsClient, mock_response, slim: bool, expected: str
+    ):
+        """Slim mode does not ask for the summary; full mode does (spec 018, FR-003, FR-004)."""
         with patch.object(
             client, "_rate_limited_request", new_callable=AsyncMock, return_value=mock_response
         ) as mock_request:
-            # Test slim mode
-            await client.search_trials(query="cancer", slim=True)
-            params_slim = mock_request.call_args.kwargs["params"]
-
-            # Slim mode should request fewer fields
-            assert "fields" in params_slim
-            assert "BriefTitle" in params_slim["fields"]
-            assert "BriefSummary" in params_slim["fields"]
-
-        with patch.object(
-            client, "_rate_limited_request", new_callable=AsyncMock, return_value=mock_response
-        ) as mock_request:
-            # Test default mode
-            await client.search_trials(query="cancer", slim=False)
-            params_default = mock_request.call_args.kwargs["params"]
-
-            # Default mode should request more fields
-            assert "fields" in params_default
-            assert "OfficialTitle" in params_default["fields"]
+            await client.search_trials(query="cancer", slim=slim)
+        assert mock_request.call_args.kwargs["params"]["fields"] == expected
 
     async def test_pagination_cursor_parameter(self, client: ClinicalTrialsClient, mock_response):
         """Test that pagination cursor is passed correctly."""

@@ -27,7 +27,7 @@
     "oneOf": [
       {
         "type": "array",
-        "description": "List of Compound records (or ErrorEnvelopes for individual failures)",
+        "description": "List of Compound records (or ErrorEnvelopes for individual failures). Records never include indications: they are not looked up",
         "items": {
           "oneOf": [
             {"$ref": "#/components/schemas/Compound"},

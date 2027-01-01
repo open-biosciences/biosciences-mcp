@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-**1,070+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
+**1,440+ tests** validate that AI agents can reliably navigate 12 life sciences databases.
 
 This isn't just about code coverage. It's about **trust**. When an AI agent tells a researcher that BRCA1 interacts with MDM2 with a STRING score of 0.999, that claim must be verifiable. Our tests ensure every step of that journey—from fuzzy search to strict lookup to cross-reference extraction—works exactly as documented.
 
@@ -41,7 +41,7 @@ Traditional unit tests can't validate this. We need a multi-layered strategy.
 
 ### Act I: Unit Tests — The Foundation
 
-**Location:** `tests/unit/` (19 files, ~6,300 lines)
+**Location:** `tests/unit/` (35 files, ~9,200 lines)
 
 **Purpose:** Validate components in isolation, with no network required.
 
@@ -239,11 +239,12 @@ cross-reference key, because the tests called `model_dump()` and the wire did
 not. `get_gene("HGNC:1100")` returned 15 nulls. No unit or integration test
 could see it.
 
-**Two modules, two markers:**
+**Three modules, two markers:**
 
 | Module | Markers | Network | What it asserts |
 |---|---|---|---|
 | `test_serialization_unit.py` | `contract`, `unit` | No | Every entity model, built with only its required fields, produces no `null` through either of FastMCP's real serialisation paths |
+| `test_tool_surface.py` | `contract`, `unit` | No | The gateway's 34 tools keep the names, parameters, guidance text and output schemas recorded in the spec 015 baseline |
 | `test_wire_contracts.py` | `contract`, `integration`, per-server | Yes | For every server, through `fastmcp.Client`: raw strings to strict tools return `UNRESOLVED_ENTITY` (§3); list tools return the pagination envelope (§8A); entities and candidates carry no `null` (§4); `cross_references` keys, formats, and cardinality match Appendix A (`registry.py`) |
 
 **The registry is data.** `tests/contract/registry.py` holds ADR-001 v1.4
@@ -486,28 +487,28 @@ def check_api_available():
 
 | Server | Unit | Integration | Total | Status |
 |--------|------|-------------|-------|--------|
-| HGNC | 14 | 7 | 21 | ✅ |
+| HGNC | 102 | 7 | 109 | ✅ |
 | UniProt | 21 | 12 | 33 | ✅ |
-| ChEMBL | 42 | 20 | 62 | ✅ |
+| ChEMBL | 76 | 21 | 97 | ✅ |
 | Open Targets | 32 | 11 | 43 | ✅ |
-| STRING | 0 | 11 | 11 | ✅ |
+| STRING | 109 | 15 | 124 | ✅ |
 | BioGRID | 48 | 17 | 65 | ✅ |
 | Ensembl | 62 | 24 | 86 | ✅ |
 | Entrez | 38 | 20 | 58 | ✅ |
 | PubChem | 66 | 19 | 85 | ✅ |
 | IUPHAR | 11 | 48 | 59 | ✅ |
 | WikiPathways | 0 | 17 | 17 | ✅ |
-| ClinicalTrials | 34 | 15* | 49 | ✅ |
-| **Total** | **368** | **221** | **589+** | |
+| ClinicalTrials | 40 | 19* | 59 | ✅ |
+| **Total** | **605** | **230** | **830+** | |
 
 *ClinicalTrials.gov live tests skip only on a 429 that outlasts its retries (checked once per run); any other error fails.
 
 Contract tier (all servers, not per-server): **104** serialisation cases (unit) and
 **70** wire cases (integration), of which 2 are recorded deviations (xfail, deferred to ADR-001 v1.5) and 5
-skip without `DRUGBANK_API_KEY`.
+skip without `DRUGBANK_API_KEY`. The tool-surface guard (spec 015) adds **138** unit cases.
 
-Marker totals on 2026-12-27: `unit` 700 (596 + 104 contract), `integration` 370
-(300 + 70 contract), `e2e` 4.
+Marker totals on 2026-12-31: `unit` 1,063 (821 + 242 contract, 17 of them expected failures), `integration` 378
+(308 + 70 contract), `e2e` 4.
 
 ---
 

@@ -78,49 +78,59 @@ def sample_error_envelope() -> ErrorEnvelope:
 
 @pytest.fixture
 def mock_hgnc_search_response() -> dict:
-    """Mock HGNC API search response."""
+    """HGNC /search response for BRCA1, in the shape HGNC documents.
+
+    /search returns only hgnc_id, symbol and score for each document; the name is
+    not among them (https://www.genenames.org/help/rest/). The genes are real hits.
+    The scores and the order are illustrative: HGNC does not promise that the exact
+    symbol comes first.
+    """
     return {
+        "responseHeader": {"status": 0, "QTime": 2},
         "response": {
-            "numFound": 2,
+            "numFound": 3,
+            "start": 0,
+            "maxScore": 12.5,
             "docs": [
-                {
-                    "hgnc_id": "1100",
-                    "symbol": "BRCA1",
-                    "name": "BRCA1 DNA repair associated",
-                },
-                {
-                    "hgnc_id": "1101",
-                    "symbol": "BRCA2",
-                    "name": "BRCA2 DNA repair associated",
-                },
+                {"hgnc_id": "HGNC:25829", "symbol": "ABRAXAS1", "score": 12.5},
+                {"hgnc_id": "HGNC:20691", "symbol": "NBR2", "score": 12.5},
+                {"hgnc_id": "HGNC:1100", "symbol": "BRCA1", "score": 9.0},
             ],
-        }
+        },
     }
 
 
 @pytest.fixture
 def mock_hgnc_fetch_response() -> dict:
-    """Mock HGNC API fetch response."""
+    """HGNC /fetch response for BRCA1 (the fields the client reads)."""
     return {
+        "responseHeader": {"status": 0, "QTime": 2},
         "response": {
             "numFound": 1,
+            "start": 0,
             "docs": [
                 {
-                    "hgnc_id": "1100",
+                    "hgnc_id": "HGNC:1100",
                     "symbol": "BRCA1",
                     "name": "BRCA1 DNA repair associated",
                     "status": "Approved",
                     "locus_type": "gene with protein product",
                     "locus_group": "protein-coding gene",
                     "location": "17q21.31",
-                    "alias_symbol": ["BRCC1", "FANCS"],
+                    "alias_symbol": ["RNF53", "BRCC1", "PPP1R53", "FANCS"],
+                    "alias_name": ["BRCA1/BRCA2-containing complex, subunit 1"],
+                    "prev_name": ["breast cancer 1, early onset", "breast cancer 1"],
                     "ensembl_gene_id": "ENSG00000012048",
                     "uniprot_ids": ["P38398"],
                     "entrez_id": "672",
+                    "refseq_accession": ["NM_007294"],
                     "omim_id": ["113705"],
+                    "orphanet": 119068,
+                    "ucsc_id": "uc002ict.4",
+                    "pubmed_id": [1676470, 25472942],
                 }
             ],
-        }
+        },
     }
 
 

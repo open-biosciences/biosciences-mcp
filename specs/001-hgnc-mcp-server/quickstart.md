@@ -64,7 +64,8 @@ gene = await client.call_tool("get_gene", {"hgnc_id": "HGNC:1100"})
 For broad searches, use slim mode to reduce token usage:
 
 ```python
-# Slim mode returns only id, name, score (~20 tokens per entity)
+# Slim mode returns only id, name, score (~20 tokens per entity).
+# In either mode only the first 10 items of a page have a name.
 result = await client.call_tool("search_genes", {
     "query": "kinase",
     "slim": True,
@@ -169,8 +170,7 @@ uv run pytest tests/integration/ -v -m integration
 
 | Operation | Expected Latency |
 |-----------|------------------|
-| search_genes (first page) | <500ms |
+| search_genes (each page) | About 2 s: up to 12 HGNC requests, started 125 ms apart. Longer under load (spec.md SC-007) |
 | get_gene (single lookup) | <300ms |
-| Pagination (subsequent pages) | <100ms (cached) |
 
 Note: Latency depends on HGNC API response time. The server adds minimal overhead.

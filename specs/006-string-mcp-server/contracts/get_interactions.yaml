@@ -5,9 +5,10 @@ phase: strict
 protocol: Fuzzy-to-Fact Phase 2
 
 description: |
-  Get protein-protein interaction network for a STRING protein identifier.
+  Get the strongest protein-protein interactions of a STRING protein identifier.
   Requires resolved STRING CURIE from search_proteins().
-  Returns interactions with 7 evidence channel scores.
+  Returns interactions with 7 evidence channel scores. Every interaction involves the
+  protein asked for. They are sorted by combined score; equal scores keep STRING's order.
 
 inputs:
   string_id:
@@ -35,7 +36,11 @@ inputs:
     type: integer
     required: false
     default: 10
-    description: Maximum number of interactions to return
+    min: 1
+    max: 10000
+    description: |
+      Maximum number of interactions to return. A value outside the bounds is moved to the
+      nearest one. If interaction_count equals limit, there may be more.
 
 output:
   type: InteractionNetwork
@@ -138,33 +143,32 @@ errors:
     trigger: STRING API returns 5xx error
 
 examples:
-  - name: Get TP53 interactions with high confidence
+  - name: Get the strongest TP53 interaction
     input:
       string_id: "STRING:9606.ENSP00000269305"
       required_score: 700
-      limit: 3
+      limit: 1
     output:
       id: "STRING:9606.ENSP00000269305"
       preferred_name: "TP53"
-      annotation: "Cellular tumor antigen p53"
       taxon_id: 9606
-      interaction_count: 3
+      interaction_count: 1  # equals limit: there may be more
       interactions:
         - string_id_a: "9606.ENSP00000269305"
-          string_id_b: "9606.ENSP00000258149"
+          string_id_b: "9606.ENSP00000212015"
           preferred_name_a: "TP53"
-          preferred_name_b: "MDM2"
+          preferred_name_b: "SIRT1"
           taxon_id: 9606
           score: 0.999
           evidence:
             nscore: 0.0
             fscore: 0.0
-            pscore: 0.12
-            ascore: 0.45
-            escore: 0.92
-            dscore: 0.90
-            tscore: 0.99
-      network_image_url: "https://string-db.org/api/highres_image/network?identifiers=9606.ENSP00000269305&species=9606&add_nodes=10"
+            pscore: 0.0
+            ascore: 0.0
+            escore: 0.999
+            dscore: 0.9
+            tscore: 0.886
+      network_image_url: "https://string-db.org/api/highres_image/network?identifiers=9606.ENSP00000269305&species=9606&add_nodes=1"
 
   - name: Invalid CURIE format error
     input:

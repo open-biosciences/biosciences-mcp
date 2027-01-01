@@ -8,6 +8,8 @@ Run with:
     uv run pytest tests/integration/test_clinicaltrials_api.py -v -m integration
 """
 
+import json
+
 import pytest
 
 from biosciences_mcp.clients.clinicaltrials import ClinicalTrialsClient
@@ -109,6 +111,23 @@ class TestSearchTrialsIntegration:
         assert isinstance(result, PaginationEnvelope)
         if len(result.items) > 0:
             assert result.items[0].id.startswith("NCT:")
+
+    @pytest.mark.parametrize(
+        "query",
+        ["asthma", "influenza vaccine", "breast cancer immunotherapy", "solid tumor basket"],
+    )
+    async def test_slim_page_size(self, client: ClinicalTrialsClient, query: str):
+        """Spec 018, SC-002: 50 slim trials average at most 500 characters each."""
+        result = await client.search_trials(query=query, slim=True, page_size=50)
+
+        assert isinstance(result, PaginationEnvelope)
+        assert len(result.items) == 50
+        trials = [item.model_dump() for item in result.items]
+        assert not any("brief_summary" in trial for trial in trials)
+        sizes = [
+            len(json.dumps(trial, ensure_ascii=False, separators=(",", ":"))) for trial in trials
+        ]
+        assert sum(sizes) / len(sizes) <= 500
 
     async def test_pagination_workflow(self, client: ClinicalTrialsClient):
         """T019: Pagination workflow with cursor."""

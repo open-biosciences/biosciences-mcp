@@ -139,6 +139,7 @@ As a drug discovery researcher, when I encounter errors during compound queries 
 - **FR-025**: System MUST support slim mode (slim=True parameter) that returns minimal fields suitable for list display (~20 tokens per compound)
 - **FR-026**: System MUST include in slim mode: id, name, molecular_formula only
 - **FR-027**: System MUST include in full mode (slim=False): id, name, molecular_formula, molecular_weight, smiles, inchi, canonical_name, synonyms, cross_references (~115-300 tokens per compound)
+- **FR-032**: System MUST include `indications` in a full-mode get_compound record only when ChEMBL's indications lookup succeeded and returned as many rows as ChEMBL reports, with an empty list when ChEMBL lists none. When the lookup fails, the rest of the record is returned without the key. Slim records and get_compounds_batch do not look indications up, so they never include the key (ADR-007 §2(d))
 
 **Testing & Quality**
 
@@ -151,7 +152,7 @@ As a drug discovery researcher, when I encounter errors during compound queries 
 
 - **CompoundSearchCandidate**: Lightweight search result containing id (ChEMBL CURIE), name (preferred compound name), molecular_formula, and score (relevance ranking 0.0-1.0). Used in fuzzy search results for fast browsing.
 
-- **Compound**: Complete compound record containing id, name, molecular_formula, molecular_weight, smiles (simplified molecular-input line-entry system), inchi (International Chemical Identifier), canonical_name, synonyms (list of alternative names), cross_references (object mapping to 22-key registry). Represents the authoritative ChEMBL compound data.
+- **Compound**: Complete compound record containing id, name, molecular_formula, molecular_weight, smiles (simplified molecular-input line-entry system), inchi (International Chemical Identifier), canonical_name, synonyms (list of alternative names), indications (conditions the compound is approved for or was tested on in clinical trials, see FR-032), cross_references (object mapping to 22-key registry). Represents the authoritative ChEMBL compound data.
 
 - **CrossReferences**: Object mapping ChEMBL compounds to external databases using standardized keys from the 22-key registry. Core mappings: uniprot (protein targets), pdb (3D structures), pubchem_compound (chemical databases), drugbank (approved drugs), kegg (pathway databases), chembl (self-reference). Keys are omitted if no cross-reference exists.
 

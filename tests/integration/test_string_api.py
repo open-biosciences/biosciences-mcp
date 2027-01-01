@@ -13,6 +13,7 @@ from biosciences_mcp.models.envelopes import ErrorEnvelope, PaginationEnvelope
 from biosciences_mcp.models.interaction import (
     InteractionNetwork,
 )
+from tests.utils import skip_if_rate_limited
 
 
 @pytest.mark.integration
@@ -104,6 +105,32 @@ class TestSTRINGClientIntegration:
         # Check that interactions exist (we used to check for MDM2 specifically but it's not always in top 10)
         # MDM2 might not always be in top 10, but should have high confidence interactions
         assert result.interaction_count >= 1
+
+    @pytest.mark.parametrize(
+        "string_id",
+        [
+            "STRING:9606.ENSP00000269305",  # TP53: more than ten partners tie at the top score
+            "STRING:9606.ENSP00000424607",  # TAAR9: few partners, with links among themselves
+        ],
+    )
+    @pytest.mark.parametrize("required_score", [400, 700])
+    async def test_get_interactions_limit(
+        self, client: STRINGClient, string_id: str, required_score: int
+    ):
+        """The limit keeps the protein's own strongest interactions (US2/AC6, #31)."""
+        top = await client.get_interactions(string_id, required_score=required_score, limit=10)
+        more = await client.get_interactions(string_id, required_score=required_score, limit=200)
+        skip_if_rate_limited(top)
+        skip_if_rate_limited(more)
+
+        assert isinstance(top, InteractionNetwork)
+        assert isinstance(more, InteractionNetwork)
+        protein = string_id.removeprefix("STRING:")
+        for i in more.interactions:
+            assert protein in (i.string_id_a, i.string_id_b)
+        scores = [i.score for i in more.interactions]
+        assert scores == sorted(scores, reverse=True)
+        assert top.interactions == more.interactions[:10]
 
     async def test_get_interactions_evidence_scores(self, client: STRINGClient):
         """Test that evidence scores are properly parsed."""
@@ -201,8 +228,7 @@ async def test_max_interactions_limit_nfr003():
 
     **STATUS**: ✅ FIXED - Client-side truncation implemented
 
-    STRING API ignores the limit parameter and returns ALL interactions.
-    The STRINGClient now implements client-side truncation to enforce the limit:
+    STRING applies the limit to a protein's partners, and the STRINGClient enforces it again:
     - Requested: limit=10000
     - Expected: ≤10,000 interactions returned
     - Actual: Client truncates to requested limit

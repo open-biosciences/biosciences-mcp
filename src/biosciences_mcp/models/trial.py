@@ -15,12 +15,14 @@ from biosciences_mcp.models.base import OmitNoneModel
 class TrialSearchCandidate(OmitNoneModel):
     """Lightweight trial search result for fuzzy discovery.
 
-    Token Budget: ~100-200 tokens per candidate
+    Token Budget: ~300 tokens per candidate, ~100 in slim mode (spec 018)
     """
 
     id: str = Field(description="NCT CURIE (e.g., 'NCT:00461032')")
-    title: str = Field(description="Official trial title")
-    brief_summary: str = Field(description="Brief description of the trial")
+    title: str = Field(description="Official trial title; the brief title in slim mode")
+    brief_summary: str | None = Field(
+        default=None, description="Brief description of the trial; absent in slim mode"
+    )
     phase: str | None = Field(
         default=None,
         description="First listed trial phase (PHASE1, PHASE2, PHASE3, PHASE4, NA, EARLY_PHASE1)",

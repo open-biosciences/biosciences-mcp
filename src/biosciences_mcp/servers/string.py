@@ -47,6 +47,12 @@ async def search_proteins(
 
     Returns ranked candidates for resolution. Use this before calling get_interactions.
 
+    PaginationEnvelope with InteractionSearchCandidate items, or ErrorEnvelope on failure.
+
+    # Search for TP53 in human
+    result = await search_proteins("TP53", species=9606)
+    # Top candidate: STRING:9606.ENSP00000269305
+
     Args:
         query: Search term (gene symbol, protein name, or identifier).
                Minimum 2 characters required.
@@ -54,14 +60,6 @@ async def search_proteins(
                  Common species: 9606 (human), 10090 (mouse), 10116 (rat).
         limit: Number of results per page (1-100, default 10).
         cursor: Opaque cursor for pagination. Pass from previous response for next page.
-
-    Returns:
-        PaginationEnvelope with InteractionSearchCandidate items, or ErrorEnvelope on failure.
-
-    Example:
-        # Search for TP53 in human
-        result = await search_proteins("TP53", species=9606)
-        # Top candidate: STRING:9606.ENSP00000269305
     """
     client = await get_client()
     return await client.search_proteins(
@@ -78,10 +76,21 @@ async def get_interactions(
     required_score: int = 400,
     limit: int = 10,
 ) -> InteractionNetwork | ErrorEnvelope:
-    """Get protein-protein interactions by STRING CURIE.
+    """Get a protein's strongest interactions by STRING CURIE.
 
-    Returns the interaction network with evidence scores for each edge.
+    Every interaction returned involves the protein asked for, strongest first, with its
+    evidence scores. Links between two of its partners are not included.
     Requires resolved CURIE from search_proteins.
+
+    InteractionNetwork with interactions and evidence scores, or ErrorEnvelope on failure.
+
+    # Get high-confidence interactions for TP53
+    result = await get_interactions(
+        "STRING:9606.ENSP00000269305",
+        required_score=700,
+        limit=10
+    )
+    # Returns 10 TP53 interactions, all scored 0.999, with evidence breakdown
 
     Args:
         string_id: STRING CURIE in format 'STRING:<taxid>.ENSP<id>'
@@ -90,19 +99,10 @@ async def get_interactions(
                         400 = medium confidence (default).
                         700 = high confidence.
                         900 = highest confidence.
-        limit: Maximum number of interactions to return.
-
-    Returns:
-        InteractionNetwork with interactions and evidence scores, or ErrorEnvelope on failure.
-
-    Example:
-        # Get high-confidence interactions for TP53
-        result = await get_interactions(
-            "STRING:9606.ENSP00000269305",
-            required_score=700,
-            limit=10
-        )
-        # Returns MDM2, ATM, BRCA1 interactions with evidence breakdown
+        limit: Maximum number of interactions to return (1-10,000, default 10). If
+               interaction_count equals the limit, there may be more: a partner missing from
+               the list is not proof of no interaction. Well-studied proteins have dozens of
+               partners tied at the top score, in no meaningful order.
     """
     client = await get_client()
     return await client.get_interactions(
@@ -124,6 +124,11 @@ def get_network_image_url(
     Returns a URL that can be used to display the protein interaction network.
     The URL points to a high-resolution PNG image.
 
+    URL string for the network visualization image.
+
+    url = get_network_image_url("TP53", species=9606, add_nodes=10)
+    # Returns: https://string-db.org/api/highres_image/network?identifiers=TP53&species=9606&add_nodes=10
+
     Args:
         identifiers: Gene symbol(s) or STRING ID(s), separated by newlines.
                      Example: "TP53" or "TP53\\nMDM2\\nBRCA1"
@@ -133,13 +138,6 @@ def get_network_image_url(
                         - 'confidence': Edge thickness shows confidence score (default)
                         - 'evidence': Edge color shows evidence type
                         - 'actions': Edge color shows effect type
-
-    Returns:
-        URL string for the network visualization image.
-
-    Example:
-        url = get_network_image_url("TP53", species=9606, add_nodes=10)
-        # Returns: https://string-db.org/api/highres_image/network?identifiers=TP53&species=9606&add_nodes=10
     """
     # Use synchronous URL construction (no client needed)
     base_url = "https://string-db.org/api"
